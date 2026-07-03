@@ -48,7 +48,7 @@ function registerCallbackRouter(bot, deps) {
         reason: validation.reason || validation.status || "validation_failed",
         durationMs: Date.now() - startedAt,
       });
-      await ctx.answerCallbackQuery({ text: "This menu expired. Use /menu.", show_alert: false });
+      await ctx.answerCallbackQuery({ text: "This menu expired. Use /start.", show_alert: false });
       await deps.deleteOrDisableMessage(
         ctx,
         ctx.callbackQuery.message?.chat?.id,
@@ -82,6 +82,15 @@ function registerCallbackRouter(bot, deps) {
 
       deps.prepareNavigationAction?.(ctx, action);
 
+      if (deps.isMiniAppDelegatedAction?.(action)) {
+        await deps.handlers.handleMiniAppDelegatedAction(ctx, action);
+        recordCallbackAnalytics(deps, ctx, action, "delegated", {
+          route: "mini_app_handoff",
+          durationMs: Date.now() - startedAt,
+        });
+        return;
+      }
+
       if (await routeCallback("service", handleServiceCallback, ctx, action, deps, startedAt)) return;
       if (await routeCallback("payment", handlePaymentCallback, ctx, action, deps, startedAt)) return;
       if (await routeCallback("user", handleUserCallback, ctx, action, deps, startedAt)) return;
@@ -90,7 +99,7 @@ function registerCallbackRouter(bot, deps) {
       recordCallbackAnalytics(deps, ctx, action, "unknown", {
         durationMs: Date.now() - startedAt,
       });
-      await deps.replyHtml(ctx, "Unknown Transferly action. Use /menu to start again.", deps.buildBackKeyboard(ctx));
+      await deps.replyHtml(ctx, "Unknown Transferly action. Use /start to begin again.", deps.buildBackKeyboard(ctx));
     } catch (error) {
       recordCallbackAnalytics(deps, ctx, action, "error", {
         message: error?.message || "callback failed",

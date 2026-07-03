@@ -12,6 +12,21 @@ async function handlePublicCallback(ctx, action, { handlers }) {
     case "HELP":
       await handlers.handleHelp(ctx);
       return true;
+    case "SUPPORT":
+      await handlers.handleSupport(ctx);
+      return true;
+    case "SUPPORT_ACCOUNT":
+    case "SUPPORT_PAYMENT":
+    case "SUPPORT_TECHNICAL":
+    case "SUPPORT_CONTACT":
+      await handlers.handleSupport(ctx, action);
+      return true;
+    case "TERMS":
+      await handlers.handleTerms(ctx);
+      return true;
+    case "PRIVACY":
+      await handlers.handlePrivacy(ctx);
+      return true;
     case "MENU_COLLECT":
     case "MENU_SEND":
     case "MENU_ACCOUNT":
@@ -35,7 +50,7 @@ async function handlePublicCallback(ctx, action, { handlers }) {
       await handlers.handleReferral(ctx);
       return true;
     case "HEALTH":
-      await handlers.handleHealth(ctx);
+      await handlers.handleStatus(ctx);
       return true;
     case "STATUS":
       await handlers.handleStatus(ctx);

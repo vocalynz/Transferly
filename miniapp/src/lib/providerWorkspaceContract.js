@@ -9,11 +9,17 @@ export const PROVIDER_OPERATION_KEYS = Object.freeze([
 
 export const PROVIDER_OPERATION_STATUSES = Object.freeze([
   'live',
+  'sandbox-ready',
+  'needs-env',
+  'needs-webhook',
+  'needs-review',
   'preview',
+  'disabled',
   'setup',
-  'unsupported'
+  'unsupported',
+  'unavailable'
 ]);
 
 export function isProviderOperationImplemented(status) {
-  return status === 'live' || status === 'preview';
+  return status === 'live' || status === 'sandbox-ready' || status === 'preview';
 }

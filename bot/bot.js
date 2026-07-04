@@ -608,11 +608,12 @@ function normalizeMiniAppSection(section = "home") {
   };
 }
 
-function buildMiniAppStartParam(sectionKey, mappedSection) {
-  if (Object.prototype.hasOwnProperty.call(MINI_APP_SECTIONS, sectionKey)) {
-    return sectionKey || "home";
+function normalizeMiniAppLaunchUrl(value) {
+  const url = new URL(value);
+  if (url.pathname === "/" && !url.search && !url.hash) {
+    return url.origin;
   }
-  return String(mappedSection || "home").replace(/\//g, "_").slice(0, 64) || "home";
+  return url.toString();
 }
 
 function buildMiniAppUrl(section = "home") {
@@ -621,13 +622,7 @@ function buildMiniAppUrl(section = "home") {
   }
 
   try {
-    const { sectionKey, mappedSection } = normalizeMiniAppSection(section);
-    const startParam = buildMiniAppStartParam(sectionKey, mappedSection);
-    const url = new URL(config.miniAppUrl);
-    const basePath = url.pathname.replace(/\/+$/, "");
-    url.pathname = mappedSection ? `${basePath}/${mappedSection}` : basePath || "/miniapp";
-    url.searchParams.set("startapp", startParam);
-    return url.toString();
+    return normalizeMiniAppLaunchUrl(config.miniAppUrl);
   } catch (error) {
     logger.warn("Mini App launcher URL could not be built", {
       section: String(section || "home").slice(0, 80),

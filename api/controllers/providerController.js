@@ -15,11 +15,13 @@ const { paypalPayoutService } = require('../services/paypalPayoutService');
 const { providerActivityService } = require('../services/providerActivityService');
 const { providerBalanceService } = require('../services/providerBalanceService');
 const { providerCapabilityService } = require('../services/providerCapabilityService');
+const { providerDashboardService } = require('../services/providerDashboardService');
 const { providerInvoiceService } = require('../services/providerInvoiceService');
 const { providerPayoutService } = require('../services/providerPayoutService');
 const { providerHealthService } = require('../services/providerHealthService');
 const { providerReadinessService } = require('../services/providerReadinessService');
 const { providerStatusService } = require('../services/providerStatusService');
+const { paypalWorkspaceService } = require('../services/paypalWorkspaceService');
 const { PROVIDER_CONTRACT_VERSION } = require('../constants/providerWorkspaceContract');
 const { AUDIT_ACTOR_TYPE } = require('../utils/constants');
 const { logger } = require('../utils/logger');
@@ -147,6 +149,24 @@ async function getProviderStatusController(request, response) {
     data: await providerStatusService.getProviderStatus(provider),
     provider,
     ...buildProviderContractMeta(request)
+  });
+}
+
+async function getProviderDashboardController(request, response) {
+  const { provider } = parseProviderParams(request);
+  const dashboard = await providerDashboardService.getProviderDashboard({
+    provider,
+    userId: resolveScopedUserId(request),
+    actorType: resolveAuditActorType(request),
+    actorId: resolveAuditActorId(request),
+    connectedAccountId: request.query?.connectedAccountId,
+    requestId: request.id
+  });
+
+  response.json({
+    data: dashboard,
+    provider,
+    ...buildProviderContractMeta(request, { metadata: dashboard.metadata })
   });
 }
 
@@ -388,16 +408,81 @@ async function getProviderActivityController(request, response) {
   });
 }
 
+async function getPayPalWorkspaceResourceResponse(request, response, resource) {
+  const { provider } = parseProviderParams(request);
+  const payload = await paypalWorkspaceService.getPayPalWorkspaceResource({
+    provider,
+    resource,
+    requestId: request.id,
+    query: request.query || {},
+    userId: resolveScopedUserId(request),
+    actorType: resolveAuditActorType(request),
+    actorId: resolveAuditActorId(request)
+  });
+  response.json(payload);
+}
+
+async function getProviderPaymentsController(request, response) {
+  await getPayPalWorkspaceResourceResponse(request, response, 'payments');
+}
+
+async function getProviderOrdersController(request, response) {
+  await getPayPalWorkspaceResourceResponse(request, response, 'orders');
+}
+
+async function getProviderTransactionsController(request, response) {
+  await getPayPalWorkspaceResourceResponse(request, response, 'transactions');
+}
+
+async function getProviderWebhooksController(request, response) {
+  await getPayPalWorkspaceResourceResponse(request, response, 'webhooks');
+}
+
+async function getProviderDisputesController(request, response) {
+  await getPayPalWorkspaceResourceResponse(request, response, 'disputes');
+}
+
+async function getProviderSubscriptionsController(request, response) {
+  await getPayPalWorkspaceResourceResponse(request, response, 'subscriptions');
+}
+
+async function getProviderTokensController(request, response) {
+  await getPayPalWorkspaceResourceResponse(request, response, 'tokens');
+}
+
+async function getProviderCurrencyExchangeController(request, response) {
+  await getPayPalWorkspaceResourceResponse(request, response, 'currency-exchange');
+}
+
+async function getProviderDeveloperController(request, response) {
+  await getPayPalWorkspaceResourceResponse(request, response, 'developer');
+}
+
+async function getProviderSettingsController(request, response) {
+  await getPayPalWorkspaceResourceResponse(request, response, 'settings');
+}
+
 module.exports = {
   createProviderInvoiceController,
   createProviderPayoutController,
   getProviderActivityController,
   getProviderBalanceController,
   getProviderController,
+  getProviderCurrencyExchangeController,
+  getProviderDashboardController,
+  getProviderDeveloperController,
+  getProviderDisputesController,
   getProviderHealthController,
   getProviderLaneController,
+  getProviderOrdersController,
+  getProviderPaymentsController,
   getProviderReadinessController,
+  getProviderSettingsController,
   getProviderStatusController,
+  getProviderSubscriptionsController,
+  getProviderTokensController,
+  getProviderTransactionsController,
+  getProviderWebhooksController,
   listProviderReadinessController,
   listProviderInvoicesController,
   listProviderLanesController,

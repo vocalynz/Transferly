@@ -25,6 +25,7 @@ process.env.CRYPTO_COMMERCE_API_KEY = 'crypto-commerce-key';
 process.env.CRYPTO_COMMERCE_WEBHOOK_SECRET = 'crypto-commerce-webhook-secret';
 process.env.CRYPTO_COMMERCE_API_BASE_URL = 'https://api.commerce.coinbase.test';
 process.env.TELEGRAM_BOT_TOKEN = '1234567890:test-mini-app-token';
+process.env.TELEGRAM_MINI_APP_URL = 'https://mini.transferly.test';
 process.env.TELEGRAM_MINI_APP_AUTH_EXPIRES_IN_SECONDS = '3600';
 process.env.MAX_SINGLE_PAYOUT = '1000';
 process.env.DAILY_PAYOUT_LIMIT = '5000';
@@ -2926,9 +2927,11 @@ describe('API integration flows', () => {
     assert.equal(telegramMiniAppResponse.status, 200);
     const telegramMiniAppBody = telegramMiniAppResponse.json();
     assert.equal(telegramMiniAppBody.command, '/miniapp');
-    assert.ok(telegramMiniAppBody.response.data.reply_markup.inline_keyboard[0][0].web_app.url.includes('/miniapp?startapp=dashboard'));
-    assert.ok(telegramMiniAppBody.response.data.launch_buttons.some((button) => button.section === 'activity'));
-    assert.ok(telegramMiniAppBody.response.data.launch_buttons.some((button) => button.section === 'security'));
+    assert.equal(telegramMiniAppBody.response.data.reply_markup.inline_keyboard[0][0].text, 'Open Transferly');
+    assert.equal(telegramMiniAppBody.response.data.reply_markup.inline_keyboard[0][0].web_app.url, 'https://mini.transferly.test');
+    assert.deepEqual(telegramMiniAppBody.response.data.launch_buttons, [
+      { text: 'Open Transferly', section: 'dashboard', url: 'https://mini.transferly.test' }
+    ]);
 
     const telegramGeneratePayload = JSON.stringify({
       update_id: 2,

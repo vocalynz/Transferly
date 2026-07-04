@@ -437,6 +437,19 @@ export function getProviderStatus(provider) {
   return apiRequest(buildProviderPath(provider, 'status'));
 }
 
+export function getProviderDashboard(provider) {
+  return apiRequest(buildProviderPath(provider, 'dashboard'));
+}
+
+export function getProviderResource(provider, resource, params = {}) {
+  const resourcePath = String(resource || '').trim().replace(/^\/+/, '');
+  if (!resourcePath) {
+    return getProviderDashboard(provider);
+  }
+
+  return apiRequest(`${buildProviderPath(provider, resourcePath)}${buildQuery(params)}`);
+}
+
 export function preflightProviderAction(provider, operation) {
   return apiRequest(`${buildProviderPath(provider, 'actions')}/${encodeURIComponent(operation)}/preflight`);
 }

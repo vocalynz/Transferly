@@ -18,7 +18,9 @@ if ((!token || !chatId) && !dryRun) {
 function miniAppDashboardUrl() {
   if (!miniAppUrl) return '';
   const url = new URL(miniAppUrl);
-  url.searchParams.set('startapp', 'dashboard');
+  if (url.pathname === '/' && !url.search && !url.hash) {
+    return url.origin;
+  }
   return url.toString();
 }
 

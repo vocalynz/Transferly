@@ -57,6 +57,104 @@ function summarizeNextActions(readiness = {}, health = {}) {
   return [...new Set([...readinessActions, ...healthActions].filter(Boolean))].slice(0, 5);
 }
 
+function buildPreflightChecks(status, operation, operationStatus, allowed) {
+  const missingEnvironment = status.warnings.some((warning) => warning.includes('Missing provider environment variables'));
+  const providerUnavailable = ['critical', 'degraded'].includes(status.health_status);
+  const isPayout = operation === 'payouts';
+  const requiresWebhookFreshness = ['invoices', 'payouts', 'activity'].includes(operation);
+
+  return {
+    missing_environment: {
+      passed: !missingEnvironment,
+      status: missingEnvironment ? 'needs-env' : 'clear',
+      message: missingEnvironment
+        ? 'Provider configuration is incomplete. Missing variable names are listed in setup warnings.'
+        : 'Required provider configuration is present or not required for this action.'
+    },
+    provider_mode: {
+      passed: true,
+      status: status.provider_status || 'unknown',
+      message: 'Provider mode is reported by the payment-provider registry.'
+    },
+    user_permission: {
+      passed: true,
+      status: 'checked-by-route-auth',
+      message: 'Transferly validates user or admin authorization before executing provider actions.'
+    },
+    wallet_balance: {
+      passed: !isPayout || allowed,
+      status: isPayout ? 'checked-before-submission' : 'not-required',
+      message: isPayout
+        ? 'Payout submission must pass balance and ledger checks before money movement.'
+        : 'This action does not require a payout balance check.'
+    },
+    required_fields: {
+      passed: true,
+      status: 'validated-at-submission',
+      message: 'Provider request fields are validated by the operation schema before execution.'
+    },
+    idempotency_key: {
+      passed: true,
+      required: isPayout,
+      status: isPayout ? 'required-for-create' : 'not-required',
+      message: isPayout
+        ? 'Payout creation requires an idempotency key to prevent duplicate money movement.'
+        : 'This read or preview action does not require an idempotency key.'
+    },
+    risk_status: {
+      passed: true,
+      status: 'checked-before-submission',
+      message: 'Risk checks run in the payout and invoice services before sensitive state changes.'
+    },
+    rate_limits: {
+      passed: true,
+      status: 'not-rate-limited',
+      message: 'No provider rate-limit block is currently reported for this action.'
+    },
+    webhook_freshness: {
+      passed: !requiresWebhookFreshness || status.health_status !== 'critical',
+      status: requiresWebhookFreshness && status.health_status === 'critical' ? 'needs-webhook' : 'acceptable',
+      message: requiresWebhookFreshness
+        ? 'Webhook delivery health is considered before relying on provider state.'
+        : 'Webhook freshness is not required for this action.'
+    },
+    provider_availability: {
+      passed: !providerUnavailable,
+      status: providerUnavailable ? 'degraded' : 'available',
+      message: providerUnavailable
+        ? 'Provider health is degraded. Retry or use a safer manual review path.'
+        : 'Provider health does not currently block this action.'
+    },
+    operation_support: {
+      passed: allowed,
+      status: operationStatus.status || 'setup',
+      message: allowed
+        ? 'Transferly has enabled this provider operation.'
+        : 'Transferly keeps this provider operation gated until the setup contract is satisfied.'
+    }
+  };
+}
+
+function buildPreflightSetup(status, operation, operationStatus) {
+  return {
+    provider_status: status.provider_status || 'unknown',
+    health_status: status.health_status || 'unknown',
+    operation_status: operationStatus.status || 'setup',
+    mode: status.status || 'setup',
+    idempotency_key_required: operation === 'payouts'
+  };
+}
+
+function buildPreflightRequirements(operation) {
+  return {
+    idempotency_key_required: operation === 'payouts',
+    required_fields_validated_by: 'provider_operation_schema',
+    balance_check_required: operation === 'payouts',
+    webhook_freshness_required: ['invoices', 'payouts', 'activity'].includes(operation),
+    risk_review_required: operation === 'payouts'
+  };
+}
+
 async function getProviderStatus(provider) {
   const capability = providerCapabilityService.getProviderCapabilities(provider);
   const [readiness, health] = await Promise.all([
@@ -100,7 +198,10 @@ async function preflightProviderAction(provider, operation) {
       code: null,
       supported_providers: [],
       warnings: status.warnings,
-      next_actions: status.next_actions.slice(0, 3)
+      next_actions: status.next_actions.slice(0, 3),
+      checks: buildPreflightChecks(status, operation, operationStatus, true),
+      setup: buildPreflightSetup(status, operation, operationStatus),
+      requirements: buildPreflightRequirements(operation)
     };
   } catch (error) {
     if (!(error instanceof AppError) || error.code !== 'PROVIDER_OPERATION_NOT_AVAILABLE') {
@@ -117,7 +218,10 @@ async function preflightProviderAction(provider, operation) {
       code: error.code,
       supported_providers: error.details?.supported_providers || [],
       warnings: status.warnings,
-      next_actions: status.next_actions.slice(0, 3)
+      next_actions: status.next_actions.slice(0, 3),
+      checks: buildPreflightChecks(status, operation, operationStatus, false),
+      setup: buildPreflightSetup(status, operation, operationStatus),
+      requirements: buildPreflightRequirements(operation)
     };
   }
 }

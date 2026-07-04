@@ -22,7 +22,7 @@ The Telegram bot is a focused entry point for Transferly. It should not duplicat
 ## Button Rules
 
 - Use one primary Mini App button: `🚀 Open Transferly`.
-- Point the primary launcher to the Mini App dashboard/home route.
+- Point the primary launcher to the exact deployed Mini App URL: `https://transferly-nine.vercel.app`.
 - Avoid adding scattered dashboard, wallet, invoice, payout, settings, or service shortcut buttons to primary bot menus.
 - Keep role-specific operational actions behind explicit admin/user command paths rather than the default onboarding menu.
 - Delegate legacy service, provider, invoice, payout, audit, analytics, and alert callbacks to the Mini App handoff screen.
@@ -70,4 +70,4 @@ Run the live Telegram smoke only with a real `BOT_TOKEN`, `SMOKE_CHAT_ID` or `AD
 - Use webhook mode in production with HTTPS `BOT_WEBHOOK_URL` and a long random `BOT_WEBHOOK_SECRET`.
 - Keep `BOT_ALLOWED_UPDATES=message,callback_query` unless a new bot-owned Telegram update type is intentionally added.
 - Set `BOT_ALLOWED_MINI_APP_HOSTS` to the production Mini App host.
-- Confirm Telegram's persistent menu button opens the Mini App home/dashboard via `BOT_CONFIGURE_MENU_BUTTON=true`.
+- Confirm Telegram's persistent menu button opens `https://transferly-nine.vercel.app` via `BOT_CONFIGURE_MENU_BUTTON=true`.

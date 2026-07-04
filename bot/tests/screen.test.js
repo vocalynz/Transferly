@@ -6,7 +6,7 @@ process.env.ADMIN_TELEGRAM_USERNAME ||= "admin";
 process.env.API_URL ||= "http://localhost:3000";
 process.env.BOT_TOKEN ||= "123456:test-token";
 process.env.ADMIN_API_TOKEN ||= "admin-token";
-process.env.MINI_APP_URL ||= "https://mini.transferly.test/miniapp";
+process.env.MINI_APP_URL ||= "https://mini.transferly.test";
 
 const {
   SCREEN_TYPES,
@@ -117,25 +117,21 @@ test("start launcher exposes one primary Mini App entry point", () => {
   assert.equal(startLabels.includes("👥 Users"), false);
 });
 
-test("mini app launch URLs target section routes and start params", () => {
-  assert.equal(buildMiniAppUrl("home"), "https://mini.transferly.test/miniapp?startapp=home");
-  assert.equal(buildMiniAppUrl("dashboard"), "https://mini.transferly.test/miniapp?startapp=dashboard");
-  assert.equal(buildMiniAppUrl("invoices"), "https://mini.transferly.test/miniapp/invoices?startapp=invoices");
-  assert.equal(buildMiniAppUrl("generate"), "https://mini.transferly.test/miniapp/studio?startapp=generate");
-  assert.equal(buildMiniAppUrl("history"), "https://mini.transferly.test/miniapp/vault?startapp=history");
-  assert.equal(buildMiniAppUrl("wallet"), "https://mini.transferly.test/miniapp/wallet?startapp=wallet");
-  assert.equal(
-    buildMiniAppUrl("services/paypal/invoices"),
-    "https://mini.transferly.test/miniapp/services/paypal/invoices?startapp=services_paypal_invoices",
-  );
-  assert.equal(buildMiniAppUrl("../admin"), "https://mini.transferly.test/miniapp?startapp=home");
+test("mini app launch URLs use the exact configured launcher URL", () => {
+  assert.equal(buildMiniAppUrl("home"), "https://mini.transferly.test");
+  assert.equal(buildMiniAppUrl("dashboard"), "https://mini.transferly.test");
+  assert.equal(buildMiniAppUrl("invoices"), "https://mini.transferly.test");
+  assert.equal(buildMiniAppUrl("generate"), "https://mini.transferly.test");
+  assert.equal(buildMiniAppUrl("history"), "https://mini.transferly.test");
+  assert.equal(buildMiniAppUrl("wallet"), "https://mini.transferly.test");
+  assert.equal(buildMiniAppUrl("services/paypal/invoices"), "https://mini.transferly.test");
+  assert.equal(buildMiniAppUrl("../admin"), "https://mini.transferly.test");
 });
 
-test("known Mini App route contract remains launchable from the bot", () => {
+test("known Mini App route contract remains delegated to the same launcher", () => {
   for (const section of Object.keys(MINI_APP_SECTIONS)) {
     const url = buildMiniAppUrl(section);
-    assert.match(url, /^https:\/\/mini\.transferly\.test\/miniapp/);
-    assert.match(url, new RegExp(`startapp=${encodeURIComponent(section || "home")}`));
+    assert.equal(url, "https://mini.transferly.test");
   }
 });
 
@@ -152,12 +148,12 @@ test("mini app buttons use Telegram Web App launch by default", () => {
   assert.deepEqual(buildMiniAppButton(PRIMARY_MINI_APP_LABEL, "dashboard"), {
     text: PRIMARY_MINI_APP_LABEL,
     web_app: {
-      url: "https://mini.transferly.test/miniapp?startapp=dashboard",
+      url: "https://mini.transferly.test",
     },
   });
   assert.deepEqual(buildMiniAppButton(PRIMARY_MINI_APP_LABEL, "dashboard", { forceUrl: true }), {
     text: PRIMARY_MINI_APP_LABEL,
-    url: "https://mini.transferly.test/miniapp?startapp=dashboard",
+    url: "https://mini.transferly.test",
   });
 });
 

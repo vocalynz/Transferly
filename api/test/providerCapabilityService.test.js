@@ -125,12 +125,21 @@ test('providerStatusService summarizes status and preflights provider actions sa
   assert.equal(allowed.provider, 'stripe');
   assert.equal(allowed.operation, 'balance');
   assert.equal(allowed.code, null);
+  assert.equal(allowed.checks.idempotency_key.required, false);
+  assert.equal(allowed.checks.operation_support.passed, true);
+  assert.equal(allowed.setup.idempotency_key_required, false);
+  assert.equal(allowed.requirements.balance_check_required, false);
 
   const blocked = await providerStatusService.preflightProviderAction('wise', 'payouts');
   assert.equal(blocked.allowed, false);
   assert.equal(blocked.code, 'PROVIDER_OPERATION_NOT_AVAILABLE');
   assert.equal(blocked.status, 'setup');
   assert.deepEqual(blocked.supported_providers, ['paypal', 'stripe']);
+  assert.equal(blocked.checks.operation_support.passed, false);
+  assert.equal(blocked.checks.operation_support.status, 'setup');
+  assert.equal(blocked.requirements.idempotency_key_required, true);
+  assert.equal(blocked.requirements.balance_check_required, true);
+  assert.equal(blocked.setup.idempotency_key_required, true);
 
   const serialized = JSON.stringify({ status, allowed, blocked });
   assert.equal(serialized.includes('paypal-client-secret'), false);

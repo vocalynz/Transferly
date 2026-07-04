@@ -108,7 +108,7 @@ const sqliteDatabasePath = path.resolve(parsed.SQLITE_DATABASE_PATH);
 mkdirSync(path.dirname(sqliteDatabasePath), { recursive: true });
 const userApiTokens = parseUserApiTokens(parsed.USER_API_TOKENS);
 const defaultAdminActorId = parsed.ADMIN_API_ACTOR_ID || parsed.SEED_ADMIN_ACTOR_ID || 'system-admin';
-const telegramMiniAppUrl = parsed.TELEGRAM_MINI_APP_URL || new URL('/miniapp', parsed.FRONTEND_URL).toString();
+const telegramMiniAppUrl = parsed.TELEGRAM_MINI_APP_URL || parsed.FRONTEND_URL;
 
 function toOrigin(value) {
   try {

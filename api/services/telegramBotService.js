@@ -7,26 +7,6 @@ const { referralService } = require('./referralService');
 const { slipcraftReceiptService } = require('./slipcraftReceiptService');
 const { slipcraftUserService } = require('./slipcraftUserService');
 
-const MINI_APP_SECTIONS = {
-  home: '',
-  dashboard: '',
-  invoices: 'invoices',
-  payouts: 'payouts',
-  activity: 'activity',
-  analytics: 'analytics',
-  clients: 'clients',
-  risk: 'risk',
-  security: 'security',
-  wallet: 'wallet',
-  support: 'support',
-  profile: 'profile',
-  ops: 'ops',
-  generate: 'invoices',
-  studio: 'invoices',
-  vault: 'activity',
-  history: 'activity'
-};
-
 function parseTelegramCommand(text) {
   const trimmed = String(text || '').trim();
   const [rawCommand, ...parts] = trimmed.split(/\s+/);
@@ -37,51 +17,25 @@ function parseTelegramCommand(text) {
   };
 }
 
-function buildMiniAppUrl(section = 'home') {
-  const mappedSection = MINI_APP_SECTIONS[section] ?? MINI_APP_SECTIONS.home;
+function buildMiniAppUrl(_section = 'home') {
   const url = new URL(config.TELEGRAM_MINI_APP_URL);
-  const basePath = url.pathname.replace(/\/+$/, '');
-  url.pathname = mappedSection ? `${basePath}/${mappedSection}` : basePath || '/miniapp';
-  url.searchParams.set('startapp', section);
+  if (url.pathname === '/' && !url.search && !url.hash) {
+    return url.origin;
+  }
   return url.toString();
 }
 
 function buildMiniAppLaunchPayload() {
+  const launchUrl = buildMiniAppUrl('dashboard');
   const launchButtons = [
-    { text: 'Open Dashboard', section: 'dashboard', url: buildMiniAppUrl('dashboard') },
-    { text: 'Invoices', section: 'invoices', url: buildMiniAppUrl('invoices') },
-    { text: 'Payouts', section: 'payouts', url: buildMiniAppUrl('payouts') },
-    { text: 'Activity', section: 'activity', url: buildMiniAppUrl('activity') },
-    { text: 'Wallet', section: 'wallet', url: buildMiniAppUrl('wallet') },
-    { text: 'Analytics', section: 'analytics', url: buildMiniAppUrl('analytics') },
-    { text: 'Clients', section: 'clients', url: buildMiniAppUrl('clients') },
-    { text: 'Risk', section: 'risk', url: buildMiniAppUrl('risk') },
-    { text: 'Security', section: 'security', url: buildMiniAppUrl('security') },
-    { text: 'Support', section: 'support', url: buildMiniAppUrl('support') }
+    { text: 'Open Transferly', section: 'dashboard', url: launchUrl }
   ];
 
   return {
     launch_buttons: launchButtons,
     reply_markup: {
       inline_keyboard: [
-        [{ text: 'Open Dashboard', web_app: { url: buildMiniAppUrl('dashboard') } }],
-        [
-          { text: 'Invoices', web_app: { url: buildMiniAppUrl('invoices') } },
-          { text: 'Payouts', web_app: { url: buildMiniAppUrl('payouts') } }
-        ],
-        [
-          { text: 'Activity', web_app: { url: buildMiniAppUrl('activity') } },
-          { text: 'Wallet', web_app: { url: buildMiniAppUrl('wallet') } }
-        ],
-        [
-          { text: 'Analytics', web_app: { url: buildMiniAppUrl('analytics') } },
-          { text: 'Clients', web_app: { url: buildMiniAppUrl('clients') } }
-        ],
-        [
-          { text: 'Risk', web_app: { url: buildMiniAppUrl('risk') } },
-          { text: 'Security', web_app: { url: buildMiniAppUrl('security') } }
-        ],
-        [{ text: 'Support', web_app: { url: buildMiniAppUrl('support') } }]
+        [{ text: 'Open Transferly', web_app: { url: launchUrl } }]
       ]
     }
   };
@@ -211,7 +165,7 @@ async function handleProfile(account) {
 async function handleMiniAppLaunch() {
   return {
     ok: true,
-    message: 'Open Transferly as a Telegram Mini App for dashboards, invoices, payouts, wallet, activity, and support.',
+    message: 'Open Transferly in the Telegram Mini App for your dashboard, provider workspaces, support, and account tools.',
     data: buildMiniAppLaunchPayload()
   };
 }

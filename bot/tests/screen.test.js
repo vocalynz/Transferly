@@ -16,6 +16,7 @@ const {
   MINI_APP_SECTIONS,
   buildMiniAppButton,
   buildMiniAppUrl,
+  isMiniAppDelegatedAction,
   runtimeStatusPayload,
   buildScreenKeyboard,
   buildStartKeyboard,
@@ -59,9 +60,6 @@ const {
   resetNavigation,
 } = require("../bot");
 const { handlePublicCallback } = require("../callbacks/public");
-const { handleServiceCallback } = require("../callbacks/services");
-const { handlePaymentCallback } = require("../callbacks/payments");
-const { handleUserCallback } = require("../callbacks/users");
 const { searchServices, getServiceLane } = require("../utils/serviceCatalog");
 const { ROLES, STATUS, CAPABILITIES, hasCapability, getActionCapability, getCommandCapability } = require("../utils/capabilities");
 const { initialSessionState } = require("../utils/sessionState");
@@ -238,8 +236,8 @@ test("legacy command section callbacks return minimal navigation", () => {
   assert.equal(callbackActions(accountKeyboard).includes("PROFILE"), false);
   assert.equal(labels(accountKeyboard).includes("👤 Open Profile"), false);
   assert.ok(labels(accountKeyboard).includes("🚀 Open Transferly"));
-  assert.ok(callbackActions(supportKeyboard).includes("HELP"));
-  assert.ok(callbackActions(supportKeyboard).includes("STATUS"));
+  assert.equal(callbackActions(supportKeyboard).includes("HELP"), false);
+  assert.equal(callbackActions(supportKeyboard).includes("STATUS"), false);
   assert.ok(callbackActions(supportKeyboard).includes("SUPPORT_ACCOUNT"));
   assert.ok(callbackActions(supportKeyboard).includes("SUPPORT_PAYMENT"));
   assert.ok(callbackActions(supportKeyboard).includes("SUPPORT_TECHNICAL"));
@@ -276,7 +274,7 @@ test("command section bodies describe guided bot and mini app workflows", () => 
 
 test("screen router prevents detail screens from rendering the main grid", () => {
   const detailLabels = labels(buildScreenKeyboard(ctx(), SCREEN_TYPES.DETAIL));
-  assert.deepEqual(detailLabels, ["⬅️ Back", "🏠 Main Menu"]);
+  assert.deepEqual(detailLabels, ["⬅️ Back", "Start"]);
 
   const mainLabels = labels(buildScreenKeyboard(ctx(), SCREEN_TYPES.MAIN, { access: { role: ROLES.ADMIN, status: STATUS.ACTIVE, isAuthorized: true, isAdmin: true } }));
   assert.ok(mainLabels.includes("🚀 Open Transferly"));
@@ -548,14 +546,12 @@ test("all generated inline callback actions have router coverage", async () => {
   ]);
   actionSet.delete("BACK");
 
-  const calls = [];
   const handlers = new Proxy({
     getService: () => service,
   }, {
     get(target, prop) {
       if (prop in target) return target[prop];
       return async (...args) => {
-        calls.push([String(prop), args]);
       };
     },
   });
@@ -566,16 +562,11 @@ test("all generated inline callback actions have router coverage", async () => {
 
   const uncovered = [];
   for (const action of actionSet) {
-    const handled =
-      await handleServiceCallback(ctx(), action, deps) ||
-      await handlePaymentCallback(ctx(), action, deps) ||
-      await handleUserCallback(ctx(), action, deps) ||
-      await handlePublicCallback(ctx(), action, deps);
+    const handled = isMiniAppDelegatedAction(action) || await handlePublicCallback(ctx(), action, deps);
     if (!handled) uncovered.push(action);
   }
 
   assert.deepEqual(uncovered, []);
-  assert.ok(calls.length > 0);
 });
 
 test("back navigation uses the saved previous screen", () => {
@@ -585,7 +576,7 @@ test("back navigation uses the saved previous screen", () => {
   assert.equal(popBackAction(fakeCtx), "MENU");
 
   const backLabels = labels(buildBackKeyboard(fakeCtx));
-  assert.deepEqual(backLabels, ["⬅️ Back", "🏠 Main Menu"]);
+  assert.deepEqual(backLabels, ["⬅️ Back", "Start"]);
 });
 
 test("parent inline routes replace child screens in the navigation stack", () => {

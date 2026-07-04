@@ -1,7 +1,4 @@
 const { handlePublicCallback } = require("./public");
-const { handleServiceCallback } = require("./services");
-const { handlePaymentCallback } = require("./payments");
-const { handleUserCallback } = require("./users");
 
 function readProviderActionContext(action) {
   const value = String(action || "");
@@ -91,9 +88,6 @@ function registerCallbackRouter(bot, deps) {
         return;
       }
 
-      if (await routeCallback("service", handleServiceCallback, ctx, action, deps, startedAt)) return;
-      if (await routeCallback("payment", handlePaymentCallback, ctx, action, deps, startedAt)) return;
-      if (await routeCallback("user", handleUserCallback, ctx, action, deps, startedAt)) return;
       if (await routeCallback("public", handlePublicCallback, ctx, action, deps, startedAt)) return;
 
       recordCallbackAnalytics(deps, ctx, action, "unknown", {

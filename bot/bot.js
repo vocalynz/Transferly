@@ -175,6 +175,7 @@ const MINI_APP_DELEGATED_ACTIONS = new Set([
   "PROVIDERS",
   "MENU_COLLECT",
   "MENU_SEND",
+  "MENU_ACCOUNT",
   "MENU_ADMIN",
   "PROFILE",
   "BALANCE",
@@ -201,6 +202,7 @@ const MINI_APP_DELEGATED_ACTIONS = new Set([
   "PP:INV_SEARCH",
   "PP:PO",
   "PP:PO_SEARCH",
+  "USERS",
 ]);
 const MINI_APP_DELEGATED_PREFIXES = [
   "GROUP:",
@@ -224,6 +226,8 @@ const MINI_APP_DELEGATED_PREFIXES = [
   "PAY_AUDIT_F:",
   "ALERT_",
   "EXPORT_",
+  "USERS",
+  "USER_",
   "CMP:",
 ];
 const MINI_APP_SECTIONS = Object.freeze({
@@ -733,9 +737,6 @@ function buildSupportKeyboard(ctx, access = {}) {
     .text(BOT_NAV_LABELS.supportTechnical, buildCallbackData(ctx, "SUPPORT_TECHNICAL"))
     .text(BOT_NAV_LABELS.supportContact, buildCallbackData(ctx, "SUPPORT_CONTACT"))
     .row()
-    .text(BOT_NAV_LABELS.status, buildCallbackData(ctx, "STATUS"))
-    .text(BOT_NAV_LABELS.help, buildCallbackData(ctx, "HELP"))
-    .row()
     .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
   if (!access.isAuthorized) addContactAdminButton(keyboard, access);
   return keyboard;
@@ -784,7 +785,7 @@ function buildOpsCommandCenterKeyboard(ctx) {
 function buildBackKeyboard(ctx) {
   return new InlineKeyboard()
     .text("⬅️ Back", buildCallbackData(ctx, "BACK"))
-    .text("🏠 Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
 }
 
 function buildScreenKeyboard(ctx, type, options = {}) {
@@ -1078,7 +1079,7 @@ function buildProviderDetailKeyboard(ctx, service, refreshAction) {
   }
   keyboard
     .text(`⬅️ ${service.title}`, buildCallbackData(ctx, `PROVIDER:${service.slug}`))
-    .text("🏠 Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
   return keyboard;
 }
 
@@ -1098,7 +1099,7 @@ function buildProviderLaneKeyboard(ctx, service, workspace, lane) {
   keyboard
     .row()
     .text(`⬅️ ${service.title}`, buildCallbackData(ctx, `PROVIDER:${service.slug}`))
-    .text("🏠 Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
   return keyboard;
 }
 
@@ -1151,7 +1152,7 @@ function buildUsersKeyboard(ctx) {
     .text("📊 Analytics", buildCallbackData(ctx, "BOT_ANALYTICS"))
     .row()
     .text("⬅️ Back", buildCallbackData(ctx, "BACK"))
-    .text("🏠 Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
 }
 
 function buildUsersListKeyboard(ctx, users = []) {
@@ -1172,7 +1173,7 @@ function buildUsersListKeyboard(ctx, users = []) {
     .text("⬇️ Export Users", buildCallbackData(ctx, "EXPORT_USERS"))
     .row()
     .text("⬅️ Users", buildCallbackData(ctx, "USERS"))
-    .text("🏠 Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
   return keyboard;
 }
 
@@ -1197,7 +1198,7 @@ function buildUserDetailKeyboard(ctx, user = {}) {
   keyboard
     .row()
     .text("⬅️ Users", buildCallbackData(ctx, "USERS_LIST"))
-    .text("🏠 Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
   return keyboard;
 }
 
@@ -1206,7 +1207,7 @@ function buildUsersAuditKeyboard(ctx) {
     .text("🔄 Refresh", buildCallbackData(ctx, "USERS_AUDIT"))
     .row()
     .text("⬅️ Users", buildCallbackData(ctx, "USERS"))
-    .text("🏠 Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
 }
 
 function buildPaymentAuditKeyboard(ctx) {
@@ -1220,7 +1221,7 @@ function buildPaymentAuditKeyboard(ctx) {
     .text("⬇️ Export CSV", buildCallbackData(ctx, "EXPORT_PAYMENT_AUDIT"))
     .row()
     .text("📊 Analytics", buildCallbackData(ctx, "BOT_ANALYTICS"))
-    .text("🏠 Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
 }
 
 function buildBotAnalyticsKeyboard(ctx) {
@@ -1232,7 +1233,7 @@ function buildBotAnalyticsKeyboard(ctx) {
     .text("🧾 Payment Audit", buildCallbackData(ctx, "PAYMENT_AUDIT"))
     .text("👥 Users", buildCallbackData(ctx, "USERS"))
     .row()
-    .text("🏠 Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
 }
 
 function buildSubscriptionAlertsKeyboard(ctx) {
@@ -1250,7 +1251,7 @@ function buildSubscriptionAlertsKeyboard(ctx) {
     .text("⏳ Expiring", buildCallbackData(ctx, "USERS_EXPIRING"))
     .text("👥 Users", buildCallbackData(ctx, "USERS"))
     .row()
-    .text("🏠 Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
 }
 
 function buildSubscriptionDurationKeyboard(ctx) {
@@ -1285,7 +1286,7 @@ function buildCancelKeyboard(ctx) {
     .text("Cancel", buildCallbackData(ctx, "CANCEL"))
     .text("Back", buildCallbackData(ctx, "BACK"))
     .row()
-    .text("Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
 }
 
 function buildComposerPreviewKeyboard(ctx) {
@@ -1294,7 +1295,7 @@ function buildComposerPreviewKeyboard(ctx) {
     .text("✏️ Edit", buildCallbackData(ctx, "CMP:EDIT"))
     .row()
     .text("Cancel", buildCallbackData(ctx, "CMP:CANCEL"))
-    .text("Main Menu", buildCallbackData(ctx, "MENU"));
+    .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
 }
 
 function buildPayPalWorkspaceKeyboard(ctx, access = {}) {
@@ -3134,8 +3135,6 @@ async function handleStart(ctx) {
   resetSession(ctx);
   resetNavigation(ctx, "START");
   const access = await getAdminStatus(ctx);
-  const title = "Welcome to Transferly";
-  const welcome = "Transferly helps you manage payments, services, account activity, and support from a Telegram Mini App.";
   const accessLabel = access.isAuthorized ? access.status : "NOT_AUTHORIZED";
   const subscriptionLabel = access.subscriptionExpired
     ? "expired"
@@ -3143,13 +3142,11 @@ async function handleStart(ctx) {
       ? "owner access"
       : formatExpiry(access.subscriptionExpiresAt);
   const lines = [
-    `<b>${escapeHtml(title)}</b>`,
-    escapeHtml(welcome),
+    "<b>Welcome to Transferly</b>",
+    "Your payment operations dashboard, built for Telegram.",
     "",
-    "<b>How this bot helps</b>",
-    "• Launch the Transferly Mini App.",
-    "• Check basic account and service status.",
-    "• Get help or contact support.",
+    "Open the Mini App to manage your dashboard, services, payments, and settings.",
+    "Use this bot for launch, support, and quick status checks.",
     "",
     "<b>Your account</b>",
     line("Telegram ID", ctx.from?.id || "unknown"),
@@ -3157,10 +3154,9 @@ async function handleStart(ctx) {
     line("Status", accessLabel),
     line("Subscription", subscriptionLabel),
     "",
-    "<b>Continue</b>",
     access.isAuthorized
-      ? "Tap Open Transferly to continue on the home dashboard."
-      : "Tap Open Transferly to view the app, or Contact Admin if your account needs access.",
+      ? "Tap Open Transferly to continue."
+      : "Tap Open Transferly to view the app, or contact an admin for access.",
   ];
   await replyHtml(ctx, lines.join("\n"), buildStartKeyboard(ctx, access));
 }
@@ -3186,10 +3182,8 @@ async function handleMiniAppDelegatedAction(ctx, action) {
   const lines = [
     "<b>Continue in Transferly</b>",
     "",
-    "This workflow now lives in the Telegram Mini App.",
-    "Use the bot for welcome, clean navigation, access checks, status, and support.",
-    "",
-    "Open Transferly to continue from the home dashboard.",
+    "That workflow is handled inside the Mini App so the bot stays simple.",
+    "Open Transferly to continue from the dashboard.",
   ];
   await replyHtml(ctx, lines.join("\n"), buildMiniAppHandoffKeyboard(ctx, access));
 }
@@ -3200,21 +3194,16 @@ async function handleHelp(ctx) {
   const lines = [
     "<b>Transferly Help</b>",
     "",
-    "Use this bot as a simple gateway. The Mini App owns the full dashboard, services, settings, and advanced workflows.",
-    "",
-    "<b>Primary Action</b>",
-    "• Open Transferly — launches the Mini App home dashboard.",
+    "The bot is your entry point. The Mini App is where dashboard work happens.",
     "",
     "<b>Commands</b>",
-    "• /start — welcome and open the Mini App.",
-    "• /help — explain how Transferly works.",
-    "• /support — choose a support category.",
-    "• /status — check service availability.",
+    "• /start — open Transferly.",
+    "• /support — get help.",
+    "• /status — check availability.",
     "• /terms — view terms guidance.",
     "• /privacy — view privacy guidance.",
     "",
-    "<b>Support</b>",
-    "Choose Account Help, Payment Help, Technical Issue, or Contact Support from /support.",
+    "For services, payments, settings, and advanced actions, use Open Transferly.",
   ];
 
   await replyHtml(ctx, lines.join("\n"), buildCommandHubKeyboard(ctx, access));
@@ -3272,12 +3261,12 @@ async function handleSupport(ctx, category = null) {
         ...support.body.map((item) => `• ${escapeHtml(item)}`),
         "",
         "<b>Next step</b>",
-        "Choose another support option, contact support, or open Transferly for dashboard details.",
+        "Choose another category or open Transferly for dashboard details.",
       ]
     : [
         "<b>Transferly Support</b>",
         "",
-        "Choose the category that best matches your issue. The bot keeps support simple; detailed account and payment workflows stay in the Mini App.",
+        "Choose the category that best matches your issue.",
         "",
         "<b>Categories</b>",
         "• Account Help — access, identity, roles, subscription.",
@@ -5378,12 +5367,12 @@ async function handlePendingSearchText(ctx, text) {
 
 async function handleStoredNavigationAction(ctx, action) {
   if (!action || action === "MENU") return handleMenu(ctx);
-  if (action === "SERVICES") return handleServices(ctx);
   if (action === "HELP") return handleHelp(ctx);
   if (action === "SUPPORT") return handleSupport(ctx);
   if (action.startsWith("SUPPORT_")) return handleSupport(ctx, action);
   if (action === "TERMS") return handleTerms(ctx);
   if (action === "PRIVACY") return handlePrivacy(ctx);
+  if (isMiniAppDelegatedAction(action)) return handleMiniAppDelegatedAction(ctx, action);
   if (COMMAND_SECTION_ACTIONS.has(action)) return handleCommandSection(ctx, action);
   if (action === "PROFILE") return handleProfile(ctx);
   if (action === "WHOAMI") return handleWhoami(ctx);
@@ -5574,6 +5563,8 @@ function buildErrorRecoveryKeyboard(ctx) {
   keyboard
     .row()
     .text(BOT_NAV_LABELS.help, buildCallbackData(ctx, "HELP"))
+    .text(BOT_NAV_LABELS.support, buildCallbackData(ctx, "SUPPORT"))
+    .row()
     .text(BOT_NAV_LABELS.mainMenu, buildCallbackData(ctx, "MENU"));
   return keyboard;
 }
@@ -5756,51 +5747,11 @@ registerCommands(bot, {
   wrap,
   handlers: {
     handleStart,
-    handleMenu,
-    handleMiniApp,
-    handleServices,
-    handleProviders,
-    handleProviderCommand,
-    handleProviderShortcut,
     handleHelp,
     handleSupport,
     handleTerms,
     handlePrivacy,
-    handleCommandSection,
-    handleWhoami,
-    handleAccount,
-    handleProfile,
-    handleBalance,
-    handleReceipts,
-    handleReceipt,
-    handleReferral,
-    handleInvoices,
-    handlePayouts,
-    handleActivity,
-    handleClients,
-    handleRisk,
-    handleSecurity,
-    handleIssues,
-    handleOrders,
-    handleOps,
-    handleApprovePayout,
-    handleRejectPayout,
-    handleCancelUnclaimed,
-    handleReleaseInvoice,
-    handleRefreshInvoice,
-    handleRefreshPayout,
-    handleReconcile,
-    handleHealth,
     handleStatus,
-    handleBotOps,
-    handleBotAnalytics,
-    handleSubscriptionAlerts,
-    handlePaymentAudit,
-    handleAlertToggle,
-    handleAlertPreset,
-    handleExport,
-    handleUsers,
-    handleCancel,
   },
 });
 
@@ -5816,85 +5767,32 @@ registerCallbackRouter(bot, {
   prepareNavigationAction,
   replyHtml,
   deleteOrDisableMessage,
-  buildMainMenuKeyboard,
   buildBackKeyboard,
-  getAdminStatus,
   handlers: {
-    getService,
     handleBack,
     handleCancel,
     handleMenu,
-    handleMiniApp,
     handleMiniAppDelegatedAction,
-    handleServices,
-    handleProviders,
-    handleInvoices,
-    handlePayouts,
     handleHelp,
     handleSupport,
     handleTerms,
     handlePrivacy,
-    handleCommandSection,
-    handleProfile,
     handleWhoami,
-    handleBalance,
-    handleReceipts,
-    handleReferral,
-    handleHealth,
     handleStatus,
-    handleBotOps,
-    handleBotAnalytics,
-    handleSubscriptionAlerts,
-    handlePaymentAudit,
-    handleAlertToggle,
-    handleAlertPreset,
-    handleExport,
-    handleServiceGroup,
-    handleServiceDetail,
-    handleServiceLane,
-    handleServiceLaneAction,
-    handleProviderWorkspace,
-    handleProviderLane,
-    handleProviderPayouts,
-    handleProviderBalance,
-    handleProviderWebhooks,
-    handleProviderIssues,
-    runServiceReceipt,
-    handleCustomServiceStart,
-    handleServiceHistory,
-    handleServiceInfo,
-    startSearchFlow,
-    handlePayPalWorkspace,
-    startServiceComposer,
-    handleComposerAction,
-    handlePayPalInvoices,
-    handlePayPalPayouts,
-    handlePayPalInvoiceDetail,
-    handlePayPalPayoutDetail,
-    handlePayPalInvoiceAction,
-    handlePayPalPayoutAction,
-    handleActivity,
-    handleClients,
-    handleRisk,
-    handleSecurity,
-    handleIssues,
-    handleOrders,
-    handleOps,
-    handleReconcile,
-    handleUsers,
-    sendUsersList,
-    handleUsersAudit,
-    handleExpiringUsers,
-    handleUserDetail,
-    setPendingUserAction,
-    setPendingUserDetailAction,
-    setPendingUserSubscriptionDays,
-    completePendingUserAction,
-    handleCustomSubscriptionDays,
-    handleChangeSubscriptionDays,
   },
 });
 bot.on("message:text", wrap(async (ctx) => {
+  if (ctx.session?.flow?.name && ctx.session.flow.name !== "support") {
+    const access = await getAdminStatus(ctx);
+    clearPendingPrompts(ctx);
+    await replyHtml(
+      ctx,
+      "That older bot workflow has moved into the Mini App. Open Transferly to continue from the dashboard.",
+      buildMiniAppHandoffKeyboard(ctx, access),
+    );
+    return;
+  }
+
   if (await handlePendingSearchText(ctx, ctx.message.text)) {
     return;
   }
@@ -5916,7 +5814,7 @@ bot.on("message:text", wrap(async (ctx) => {
   }
 
   if (ctx.message.text.startsWith("/")) {
-    await replyHtml(ctx, "Unsupported Transferly command. Use /help for the available command list.", buildBackKeyboard(ctx));
+    await replyHtml(ctx, "That command is not available here. Use /start to open Transferly, /help for guidance, or /support for help.", buildBackKeyboard(ctx));
     return;
   }
 
@@ -5924,7 +5822,7 @@ bot.on("message:text", wrap(async (ctx) => {
     const access = await getAdminStatus(ctx);
     await replyHtml(
       ctx,
-      "I couldn’t match that support message. Choose a support category below or use /start to exit.",
+      "I couldn’t match that support message. Choose a category below or use /start to exit.",
       buildSupportKeyboard(ctx, access),
     );
     return;
@@ -6255,6 +6153,7 @@ module.exports = {
   buildBackKeyboard,
   buildMiniAppButton,
   buildMiniAppUrl,
+  isMiniAppDelegatedAction,
   classifyBotError,
   runtimeStatusPayload,
   readinessPayload,

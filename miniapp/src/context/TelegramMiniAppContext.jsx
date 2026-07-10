@@ -9,11 +9,7 @@ import {
   configureVerticalSwipe,
   getRawTelegramInitData,
   getTelegramColorScheme,
-  getTelegramPlatform,
   getTelegramSafeArea,
-  getTelegramStartParam,
-  getTelegramUser,
-  getTelegramVersion,
   getTelegramWebApp,
   initializeTelegramMiniApp,
   openTelegramLink,
@@ -54,6 +50,31 @@ function readStoredBoolean(key, fallback) {
   return stored === 'true';
 }
 
+function readTelegramRuntimeState(previous = {}) {
+  const initialized = initializeTelegramMiniApp();
+  const webApp = initialized.webApp;
+
+  if (webApp) {
+    return {
+      ...initialized,
+      viewport: {
+        height: webApp.viewportHeight || previous.viewport?.height || (typeof window === 'undefined' ? 0 : window.innerHeight),
+        stableHeight: webApp.viewportStableHeight || previous.viewport?.stableHeight || (typeof window === 'undefined' ? 0 : window.innerHeight),
+        isExpanded: Boolean(webApp.isExpanded)
+      }
+    };
+  }
+
+  return {
+    ...initialized,
+    viewport: {
+      height: previous.viewport?.height || (typeof window === 'undefined' ? 0 : window.innerHeight),
+      stableHeight: previous.viewport?.stableHeight || (typeof window === 'undefined' ? 0 : window.innerHeight),
+      isExpanded: false
+    }
+  };
+}
+
 export function TelegramMiniAppProvider({ children }) {
   const [state, setState] = useState(() => ({
     webApp: null,
@@ -76,19 +97,51 @@ export function TelegramMiniAppProvider({ children }) {
   }));
   const [nativeControls, setNativeControlsState] = useState(DEFAULT_NATIVE_CONTROLS);
 
+  const refresh = useCallback(() => {
+    setState((previous) => ({
+      ...previous,
+      ...readTelegramRuntimeState(previous)
+    }));
+  }, []);
+
   useEffect(() => {
     const initialized = initializeTelegramMiniApp();
-    const webApp = initialized.webApp;
-
     setState((previous) => ({
       ...previous,
       ...initialized,
       viewport: {
-        height: webApp?.viewportHeight || previous.viewport.height,
-        stableHeight: webApp?.viewportStableHeight || previous.viewport.stableHeight,
-        isExpanded: Boolean(webApp?.isExpanded)
+        height: initialized.webApp?.viewportHeight || previous.viewport.height,
+        stableHeight: initialized.webApp?.viewportStableHeight || previous.viewport.stableHeight,
+        isExpanded: Boolean(initialized.webApp?.isExpanded)
       }
     }));
+  }, []);
+
+  useEffect(() => {
+    if (state.webApp || state.initData || typeof window === 'undefined') {
+      return undefined;
+    }
+
+    let attempts = 0;
+    const intervalId = window.setInterval(() => {
+      attempts += 1;
+      const webApp = getTelegramWebApp();
+      const initData = getRawTelegramInitData(webApp);
+
+      if (webApp || initData || attempts >= 24) {
+        refresh();
+      }
+
+      if (webApp || initData || attempts >= 24) {
+        window.clearInterval(intervalId);
+      }
+    }, 250);
+
+    return () => window.clearInterval(intervalId);
+  }, [refresh, state.initData, state.webApp]);
+
+  useEffect(() => {
+    const webApp = state.webApp;
 
     if (!webApp) {
       return undefined;
@@ -124,33 +177,7 @@ export function TelegramMiniAppProvider({ children }) {
       webApp.offEvent?.('themeChanged', handleThemeChanged);
       webApp.offEvent?.('viewportChanged', handleViewportChanged);
     };
-  }, []);
-
-  const refresh = useCallback(() => {
-    const webApp = getTelegramWebApp();
-    const theme = applyTelegramTheme(webApp?.themeParams);
-    const safeArea = applyTelegramViewportVars(webApp);
-
-    setState((previous) => ({
-      ...previous,
-      webApp,
-      available: Boolean(webApp),
-      theme,
-      user: getTelegramUser(webApp),
-      startParam: getTelegramStartParam(webApp),
-      initData: getRawTelegramInitData(webApp),
-      platform: getTelegramPlatform(webApp),
-      version: getTelegramVersion(webApp),
-      colorScheme: getTelegramColorScheme(webApp),
-      safeArea: safeArea.safeArea,
-      contentSafeArea: safeArea.contentSafeArea,
-      viewport: {
-        height: webApp?.viewportHeight || previous.viewport.height,
-        stableHeight: webApp?.viewportStableHeight || previous.viewport.stableHeight,
-        isExpanded: Boolean(webApp?.isExpanded)
-      }
-    }));
-  }, []);
+  }, [state.webApp]);
 
   const setHapticsEnabled = useCallback((enabled) => {
     const nextValue = Boolean(enabled);

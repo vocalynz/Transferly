@@ -69,6 +69,7 @@ addCheck('api ecosystem includes worker process', apiApps.includes('transferly-a
 addCheck('bot ecosystem includes bot process', botApps.includes('transferly-bot'));
 addCheck('api env example exists', fileExists('api/.env.example'));
 addCheck('bot env example exists', fileExists('bot/.env.example'));
+addCheck('miniapp env example exists', fileExists('miniapp/.env.example'));
 [
   'APP_BASE_URL',
   'FRONTEND_URL',
@@ -99,11 +100,15 @@ addCheck('bot env example exists', fileExists('bot/.env.example'));
   addCheck(`bot env example documents ${key}`, envExampleHas('bot/.env.example', key));
 });
 addCheck('miniapp build script exists', hasScript(miniappPackage, 'build'));
+addCheck('miniapp env example documents VITE_API_BASE_URL', envExampleHas('miniapp/.env.example', 'VITE_API_BASE_URL'));
 addCheck('api test script exists', hasScript(apiPackage, 'test'));
 addCheck('bot test script exists', hasScript(botPackage, 'test'));
 addCheck('workspace verify script exists', hasScript(rootPackage, 'verify'));
 addCheck('workspace production check script exists', hasScript(rootPackage, 'check:production'));
 addCheck('workspace release verification script exists', hasScript(rootPackage, 'verify:release'));
+addCheck('api client health route exists', readText('api/start/kernel.js').includes('/api/health/client'));
+addCheck('miniapp client health helper exists', readText('miniapp/src/lib/api.js').includes('getClientHealth'));
+addCheck('miniapp runtime diagnostics exist', readText('miniapp/src/context/MiniAppRuntimeContext.jsx').includes('diagnostics'));
 addCheck('shared provider workspace contract exists', fileExists('shared/providerWorkspaceContract.js'));
 addCheck('bot provider workspace compatibility module exists', fileExists('bot/utils/providerWorkspaces.js'));
 addCheck('bot provider miniapp parity test exists', fileExists('bot/tests/providerMiniappParity.test.js'));
@@ -152,6 +157,19 @@ if (process.env.NODE_ENV === 'production') {
   ].forEach((key) => {
     addCheck(`production env ${key}`, Boolean(process.env[key]), `${key} must be set before deployment`);
   });
+
+  addCheck(
+    'production miniapp API URL',
+    Boolean(process.env.VITE_API_BASE_URL),
+    'VITE_API_BASE_URL must be set in the Mini App hosting environment before building.'
+  );
+  if (process.env.VITE_API_BASE_URL) {
+    addCheck(
+      'production miniapp API URL uses TLS',
+      /^https:\/\//.test(process.env.VITE_API_BASE_URL),
+      'Use an HTTPS API URL for Telegram Mini App production builds.'
+    );
+  }
 
   [
     'ADMIN_TELEGRAM_ID',

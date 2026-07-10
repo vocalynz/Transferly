@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bot,
@@ -65,9 +66,15 @@ function initialsFromName(displayName) {
     .join('') || 'TR';
 }
 
+function hasTelegramLaunch(telegram) {
+  return Boolean(telegram.available || telegram.initData);
+}
+
 function getSessionLabel(telegram, telegramAuthState) {
-  if (!telegram.available) {
-    return 'Browser preview mode';
+  const launchDetected = hasTelegramLaunch(telegram);
+
+  if (!launchDetected) {
+    return 'Guest preview mode';
   }
 
   if (telegramAuthState === 'authenticated') {
@@ -82,19 +89,25 @@ function getSessionLabel(telegram, telegramAuthState) {
     return 'Telegram sign-in needs retry';
   }
 
+  if (telegramAuthState === 'pending' || telegramAuthState === 'unavailable') {
+    return 'Telegram session pending';
+  }
+
   return 'Telegram session detected';
 }
 
 function getSessionTone(telegram, telegramAuthState, user) {
+  const launchDetected = hasTelegramLaunch(telegram);
+
   if (telegramAuthState === 'failed') {
     return 'text-[var(--tg-destructive-text-color)]';
   }
 
-  if (telegram.available && telegramAuthState === 'authenticated' && user?.id) {
+  if (launchDetected && telegramAuthState === 'authenticated' && user?.id) {
     return 'text-emerald-500';
   }
 
-  if (telegram.available || telegramAuthState === 'authenticating') {
+  if (launchDetected || telegramAuthState === 'authenticating') {
     return 'text-[var(--tg-button-color)]';
   }
 
@@ -131,6 +144,7 @@ export default function MiniAppShell({
   const currentScreen = isRoot ? 'home' : location.pathname.replace('/miniapp/', '') || 'home';
   const settingsPath = `/miniapp/settings?from=${encodeURIComponent(currentScreen)}`;
   const lightMode = themeMode === 'light';
+  const shellClassName = `transferly-miniapp-skin ${lightMode ? 'transferly-miniapp-skin-light' : ''}`;
 
   const referralLink = useMemo(() => {
     const referralCode = profile?.referral_code;
@@ -230,12 +244,13 @@ export default function MiniAppShell({
         key={item.to}
         to={item.to}
         onClick={() => telegram.impact('light')}
-        className={`miniapp-pressable group relative flex items-center justify-center overflow-hidden ${
+        className={`miniapp-pressable group relative flex min-w-0 items-center justify-center overflow-hidden ${
           compact
-            ? `h-14 flex-col gap-1 rounded-[18px] text-[10px] font-black ${active ? 'miniapp-active-shadow border border-[var(--miniapp-accent-border)] bg-[var(--miniapp-nav-active-bg)] text-[var(--miniapp-nav-active-text)]' : 'text-[var(--miniapp-nav-idle-text)] hover:bg-[var(--miniapp-nav-hover-bg)] hover:text-[var(--miniapp-shell-text)]'}`
+            ? `h-14 flex-col gap-1 rounded-[18px] px-1 text-center text-[10px] font-black ${active ? 'miniapp-active-shadow border border-[var(--miniapp-accent-border)] bg-[var(--miniapp-nav-active-bg)] text-[var(--miniapp-nav-active-text)]' : 'text-[var(--miniapp-nav-idle-text)] hover:bg-[var(--miniapp-nav-hover-bg)] hover:text-[var(--miniapp-shell-text)]'}`
             : `h-12 w-12 rounded-[19px] ${active ? 'miniapp-active-shadow border border-[var(--miniapp-accent-border)] bg-[var(--miniapp-nav-active-bg)] text-[var(--miniapp-nav-active-text)]' : 'text-[var(--miniapp-nav-idle-text)] hover:bg-[var(--miniapp-nav-hover-bg)] hover:text-[var(--miniapp-shell-text)]'}`
         }`}
         aria-label={item.label}
+        aria-current={active ? 'page' : undefined}
         title={item.label}
       >
         {active ? (
@@ -247,22 +262,30 @@ export default function MiniAppShell({
             }`}
           />
         ) : null}
-        <Icon size={compact ? 18 : 20} className="relative z-10" />
-        {compact ? <span className="relative z-10">{item.label}</span> : null}
+        <Icon size={compact ? 18 : 20} className="relative z-10 shrink-0" />
+        {compact ? <span className="relative z-10 max-w-full truncate leading-none">{item.label}</span> : null}
       </Link>
     );
   };
 
+  const bottomNavigation = (
+    <nav className={`${shellClassName} miniapp-bottom-nav md:hidden`} aria-label="Transferly navigation">
+      <div className="miniapp-bottom-nav-panel mx-auto grid max-w-[640px] grid-cols-5 gap-1 rounded-[24px] border border-[var(--miniapp-border-color)] bg-[var(--miniapp-bottom-panel-bg)] p-1 shadow-[0_18px_45px_rgba(0,0,0,0.22)]">
+        {bottomItems.map((item) => renderNavItem(item, true))}
+      </div>
+    </nav>
+  );
+
   if (immersive) {
     return (
-      <div className={`transferly-miniapp-skin ${lightMode ? 'transferly-miniapp-skin-light' : ''} min-h-screen bg-[var(--tg-bg-color)] text-[var(--tg-text-color)]`}>
+      <div className={`${shellClassName} min-h-screen bg-[var(--tg-bg-color)] text-[var(--tg-text-color)]`}>
         {children}
       </div>
     );
   }
 
   return (
-    <div className={`transferly-miniapp-skin ${lightMode ? 'transferly-miniapp-skin-light' : ''} min-h-screen text-[var(--tg-text-color)]`}>
+    <div className={`${shellClassName} min-h-screen text-[var(--tg-text-color)]`}>
       <div className="flex min-h-screen w-full">
         <aside className="miniapp-elevated-surface sticky top-0 hidden h-screen w-[86px] shrink-0 flex-col items-center border-r border-[var(--miniapp-border-color)] bg-[var(--miniapp-shell-bg)] px-3 py-4 backdrop-blur-2xl md:flex">
           <Link
@@ -288,7 +311,7 @@ export default function MiniAppShell({
           </a>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
+        <div className="miniapp-shell-main flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-[var(--miniapp-border-color)] bg-[var(--miniapp-header-bg)] px-4 py-3 shadow-[0_12px_44px_rgba(0,0,0,0.12)] backdrop-blur-2xl md:px-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
@@ -382,11 +405,7 @@ export default function MiniAppShell({
             {children}
           </main>
 
-          <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--miniapp-border-color)] bg-[var(--miniapp-bottom-bg)] px-3 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl md:hidden">
-            <div className="mx-auto grid max-w-[640px] grid-cols-5 gap-1 rounded-[24px] border border-[var(--miniapp-border-color)] bg-[var(--miniapp-bottom-panel-bg)] p-1 shadow-[0_18px_45px_rgba(0,0,0,0.22)]">
-              {bottomItems.map((item) => renderNavItem(item, true))}
-            </div>
-          </nav>
+          {typeof document === 'undefined' ? bottomNavigation : createPortal(bottomNavigation, document.body)}
 
           <div className={`pointer-events-none fixed right-4 top-[96px] hidden rounded-full border border-[var(--miniapp-border-color)] bg-[var(--miniapp-panel-bg)] px-3 py-2 text-xs font-black shadow-lg lg:flex lg:items-center lg:gap-2 ${sessionTone}`}>
             <Bot size={14} />

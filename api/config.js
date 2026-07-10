@@ -43,6 +43,7 @@ const envSchema = z.object({
   TELEGRAM_WEBHOOK_SECRET: z.string().default(''),
   TELEGRAM_API_BASE: z.string().url().default('https://api.telegram.org'),
   TELEGRAM_MINI_APP_URL: z.string().url().optional(),
+  MINI_APP_URL: z.string().url().optional(),
   TELEGRAM_MINI_APP_AUTH_EXPIRES_IN_SECONDS: z.coerce.number().int().positive().default(3600),
   MAX_SINGLE_PAYOUT: z.coerce.number().positive().default(1000),
   DAILY_PAYOUT_LIMIT: z.coerce.number().positive().default(5000),
@@ -108,7 +109,7 @@ const sqliteDatabasePath = path.resolve(parsed.SQLITE_DATABASE_PATH);
 mkdirSync(path.dirname(sqliteDatabasePath), { recursive: true });
 const userApiTokens = parseUserApiTokens(parsed.USER_API_TOKENS);
 const defaultAdminActorId = parsed.ADMIN_API_ACTOR_ID || parsed.SEED_ADMIN_ACTOR_ID || 'system-admin';
-const telegramMiniAppUrl = parsed.TELEGRAM_MINI_APP_URL || parsed.FRONTEND_URL;
+const telegramMiniAppUrl = parsed.TELEGRAM_MINI_APP_URL || parsed.MINI_APP_URL || parsed.FRONTEND_URL;
 
 function toOrigin(value) {
   try {
@@ -119,7 +120,15 @@ function toOrigin(value) {
 }
 
 function buildAllowedOrigins() {
-  const origins = new Set(splitCsv(parsed.CORS_ALLOWED_ORIGINS));
+  const origins = new Set(
+    splitCsv(parsed.CORS_ALLOWED_ORIGINS, (entry) => {
+      if (entry.includes('*')) {
+        return entry.replace(/\/+$/, '');
+      }
+
+      return toOrigin(entry) || entry.replace(/\/+$/, '');
+    })
+  );
 
   [parsed.APP_BASE_URL, parsed.FRONTEND_URL, telegramMiniAppUrl].forEach((url) => {
     const origin = toOrigin(url);

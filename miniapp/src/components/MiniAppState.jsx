@@ -32,6 +32,8 @@ export function MiniAppState({
   tone = 'loading',
   title,
   description,
+  secondaryDetail,
+  requestId,
   actionLabel,
   onAction,
   compact = false
@@ -46,7 +48,7 @@ export function MiniAppState({
       <section
         className="flex max-w-sm flex-col items-center gap-4 rounded-[8px] border border-[var(--miniapp-border-color,rgba(245,248,255,0.12))] bg-[var(--tg-section-bg-color,#15263a)] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.22)]"
         role={tone === 'error' ? 'alert' : 'status'}
-        aria-live={tone === 'loading' ? 'polite' : 'assertive'}
+        aria-live="polite"
       >
         <div className="flex h-12 w-12 items-center justify-center rounded-[8px] border border-[var(--miniapp-border-color,rgba(245,248,255,0.12))] bg-[var(--tg-secondary-bg-color,#111f32)] shadow-sm">
           <Icon className={`h-6 w-6 ${config.iconClassName}`} aria-hidden="true" />
@@ -58,6 +60,16 @@ export function MiniAppState({
           <p className="text-sm font-semibold leading-6 text-[var(--tg-hint-color,#64748b)]">
             {description || config.description}
           </p>
+          {secondaryDetail && (
+            <p className="text-xs font-semibold leading-5 text-[var(--tg-hint-color,#64748b)]">
+              {secondaryDetail}
+            </p>
+          )}
+          {requestId && (
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--tg-hint-color,#64748b)]">
+              Request ID: {requestId}
+            </p>
+          )}
         </div>
         {onAction && (
           <button

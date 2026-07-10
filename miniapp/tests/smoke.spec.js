@@ -473,6 +473,40 @@ async function mockTransferlyApi(page, options = {}) {
       return;
     }
 
+    if (path === '/api/health/client') {
+      await json({
+        ok: true,
+        status: 'healthy',
+        contractVersion: '2026-07-client-health-v1',
+        environment: 'test',
+        api: {
+          available: true,
+          mode: 'test'
+        },
+        auth: {
+          telegramMiniApp: {
+            enabled: true,
+            launchUrlConfigured: true,
+            expiresInSeconds: 86400
+          }
+        },
+        cors: {
+          allowedOriginCount: 1
+        },
+        deployment: {
+          frontendOriginConfigured: true,
+          miniAppOriginConfigured: true
+        },
+        featureFlags: {
+          telegramMiniApp: true,
+          providerWorkspace: true
+        },
+        degraded: false,
+        nextActions: []
+      });
+      return;
+    }
+
     if (path === '/api/bootstrap') {
       await json({
         platform: {
@@ -917,6 +951,21 @@ test('mini app command center renders with mocked account data', async ({ page }
   await expect(page.getByRole('link', { name: /Support AI Reply/i }).first()).toBeVisible();
 });
 
+test('mini app checks client health without blocking workspace startup', async ({ page }) => {
+  const apiPaths = [];
+
+  await primeMiniAppUi(page);
+  await mockTransferlyApi(page, {
+    onApiRequest: ({ path }) => {
+      apiPaths.push(path);
+    }
+  });
+  await page.goto('/miniapp');
+
+  await expect(page.getByText('Welcome back,')).toBeVisible();
+  await expect.poll(() => apiPaths.includes('/api/health/client')).toBe(true);
+});
+
 test('mini app keeps the Telegram dark-blue wallet theme across core routes', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -1344,6 +1393,55 @@ for (const width of [360, 390, 430]) {
   });
 }
 
+test('mini app bottom navigation remains fixed while scrolling on small screens', async ({ page }) => {
+  await primeMiniAppUi(page);
+  await mockTransferlyApi(page);
+
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/miniapp/services/paypal/overview');
+
+    const nav = page.locator('.miniapp-bottom-nav').first();
+    const panel = page.locator('.miniapp-bottom-nav-panel').first();
+    await expect(nav, `bottom nav is visible at ${width}px`).toBeVisible();
+    await expect(nav).toHaveCSS('position', 'fixed');
+    await expect(nav).toHaveCSS('z-index', '80');
+    await expect(panel).toBeVisible();
+
+    const isViewportLayer = await nav.evaluate((element) => element.parentElement === document.body);
+    expect(isViewportLayer, `bottom nav is portaled to the viewport layer at ${width}px`).toBe(true);
+
+    const contentPadding = await page.evaluate(() => {
+      const shell = document.querySelector('.miniapp-shell-main');
+      return Number.parseFloat(window.getComputedStyle(shell).paddingBottom);
+    });
+    expect(contentPadding, `content reserves bottom nav space at ${width}px`).toBeGreaterThanOrEqual(90);
+
+    const scrollable = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 160);
+    expect(scrollable, `test route is scrollable at ${width}px`).toBe(true);
+
+    const before = await panel.boundingBox();
+    expect(before, `bottom nav has a layout box before scroll at ${width}px`).toBeTruthy();
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(60);
+
+    const afterScroll = await panel.boundingBox();
+    expect(afterScroll, `bottom nav has a layout box after scroll at ${width}px`).toBeTruthy();
+    expect(Math.abs(afterScroll.y - before.y), `bottom nav y-position is stable at ${width}px`).toBeLessThanOrEqual(1);
+    expect(afterScroll.x, `bottom nav does not overflow left at ${width}px`).toBeGreaterThanOrEqual(0);
+    expect(afterScroll.x + afterScroll.width, `bottom nav does not overflow right at ${width}px`).toBeLessThanOrEqual(width);
+    expect(afterScroll.y + afterScroll.height, `bottom nav stays within viewport at ${width}px`).toBeLessThanOrEqual(844);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(60);
+
+    const afterReturn = await panel.boundingBox();
+    expect(afterReturn, `bottom nav has a layout box after return scroll at ${width}px`).toBeTruthy();
+    expect(Math.abs(afterReturn.y - before.y), `bottom nav y-position is stable after return at ${width}px`).toBeLessThanOrEqual(1);
+  }
+});
+
 test('mini app exchanges Telegram init data for a Transferly session on launch', async ({ page }) => {
   let telegramLoginBody = null;
 
@@ -1419,6 +1517,85 @@ test('mini app exchanges Telegram init data for a Transferly session on launch',
   await expect.poll(() => page.evaluate(() => window.localStorage.getItem('transferly_api_token'))).toBe('telegram-user-token');
   await expect(page.getByText('Telegram session secured').last()).toBeVisible();
   await expect(page.getByRole('link', { name: /MU Mini User/ })).toBeVisible();
+});
+
+test('mini app recovers Telegram auth when WebApp data arrives after app boot', async ({ page }) => {
+  let telegramLoginBody = null;
+
+  await mockTransferlyApi(page, {
+    seedTokens: false,
+    onTelegramMiniAppLogin: (body) => {
+      telegramLoginBody = body;
+    }
+  });
+
+  await page.route('https://telegram.org/js/telegram-web-app.js', async (route) => {
+    await route.fulfill({
+      contentType: 'application/javascript',
+      body: `
+        const initData = 'query_id=telegram-delayed&user=%7B%22id%22%3A9002%2C%22first_name%22%3A%22Delayed%22%2C%22last_name%22%3A%22User%22%7D&auth_date=1770000000&hash=test-signature';
+        window.setTimeout(() => {
+          window.Telegram = {
+            WebApp: {
+              version: '7.0',
+              isVersionAtLeast(version) {
+                const [major, minor] = String(version).split('.').map(Number);
+                return major < 7 || (major === 7 && minor <= 0);
+              },
+              initData,
+              initDataUnsafe: {
+                start_param: 'dashboard',
+                user: {
+                  id: 9002,
+                  first_name: 'Delayed',
+                  last_name: 'User',
+                  username: 'delayed_user'
+                }
+              },
+              themeParams: {},
+              ready() {},
+              expand() {},
+              setHeaderColor() {},
+              setBackgroundColor() {},
+              BackButton: {
+                show() {},
+                hide() {},
+                onClick() {},
+                offClick() {}
+              },
+              SettingsButton: {
+                show() {},
+                hide() {},
+                onClick() {},
+                offClick() {}
+              },
+              MainButton: {
+                setText() {},
+                enable() {},
+                show() {},
+                hide() {},
+                onClick() {},
+                offClick() {},
+                hideProgress() {}
+              },
+              HapticFeedback: {
+                impactOccurred() {},
+                notificationOccurred() {}
+              }
+            }
+          };
+        }, 1000);
+      `
+    });
+  });
+
+  await page.goto('/miniapp#tgWebAppStartParam=dashboard');
+
+  await expect.poll(() => Boolean(telegramLoginBody?.initData?.includes('query_id=telegram-delayed'))).toBe(true);
+  expect(telegramLoginBody.startParam).toBe('dashboard');
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('transferly_api_token'))).toBe('telegram-user-token');
+  await expect(page.getByText('Telegram session secured').last()).toBeVisible();
+  await expect(page.getByRole('link', { name: /DU Delayed User/ })).toBeVisible();
 });
 
 test('mini app avoids unsupported Telegram methods on older clients', async ({ page }) => {

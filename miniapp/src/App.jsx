@@ -158,15 +158,15 @@ function AppFrame() {
 
 function App() {
   return (
-    <AppContextProvider>
-      <TelegramMiniAppProvider>
+    <TelegramMiniAppProvider>
+      <AppContextProvider>
         <MiniAppRuntimeProvider>
           <Router future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
             <AppFrame />
           </Router>
         </MiniAppRuntimeProvider>
-      </TelegramMiniAppProvider>
-    </AppContextProvider>
+      </AppContextProvider>
+    </TelegramMiniAppProvider>
   );
 }
 

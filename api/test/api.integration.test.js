@@ -978,6 +978,49 @@ describe('API integration flows', () => {
     assert.ok(Array.isArray(body.testimonials));
   });
 
+  test('GET /api/health exposes Mini App connectivity checks', async () => {
+    const response = await injectRequest(app, {
+      method: 'GET',
+      url: '/api/health',
+      headers: {
+        origin: 'https://mini.transferly.test'
+      }
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], 'https://mini.transferly.test');
+    const body = response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.status, 'healthy');
+    assert.equal(body.checks.telegramMiniAppUrl, true);
+    assert.equal(body.checks.telegramMiniAppAuth, true);
+    assert.ok(body.checks.corsOrigins >= 1);
+  });
+
+  test('GET /api/health/client exposes client-safe runtime diagnostics', async () => {
+    const response = await injectRequest(app, {
+      method: 'GET',
+      url: '/api/health/client',
+      headers: {
+        origin: 'https://mini.transferly.test'
+      }
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], 'https://mini.transferly.test');
+
+    const body = response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.contractVersion, '2026-07-client-health-v1');
+    assert.equal(body.api.available, true);
+    assert.equal(body.auth.telegramMiniApp.enabled, true);
+    assert.equal(body.auth.telegramMiniApp.launchUrlConfigured, true);
+    assert.equal(typeof body.cors.allowedOriginCount, 'number');
+    assert.equal(body.featureFlags.providerWorkspace, true);
+    assert.ok(Array.isArray(body.nextActions));
+    assert.ok(body.requestId);
+  });
+
   test('GET /api/me requires a user identity and returns the current user snapshot', async () => {
     const unauthorizedResponse = await injectRequest(app, {
       method: 'GET',

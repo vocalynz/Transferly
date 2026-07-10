@@ -24,6 +24,22 @@ html {
   --tg-header-bg-color: #0b1524;
   --tg-bottom-bar-bg-color: #0b1524;
   --tg-accent-text-color: #6ab3f3;
+  --miniapp-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --miniapp-bottom-nav-gap: 12px;
+  --miniapp-bottom-nav-height: 68px;
+  --miniapp-bottom-content-padding: calc(
+    var(--miniapp-bottom-nav-height) + var(--miniapp-bottom-nav-gap) + var(--miniapp-safe-area-bottom) + 28px
+  );
+}
+
+@supports (bottom: max(0px)) {
+  html {
+    --miniapp-safe-area-bottom: max(
+      env(safe-area-inset-bottom, 0px),
+      var(--tg-safe-area-bottom, 0px),
+      var(--tg-content-safe-area-bottom, 0px)
+    );
+  }
 }
 
 body {
@@ -213,6 +229,55 @@ a {
 
 .miniapp-active-shadow {
   box-shadow: var(--miniapp-nav-active-shadow);
+}
+
+.miniapp-shell-main {
+  padding-bottom: var(--miniapp-bottom-content-padding);
+}
+
+.miniapp-bottom-nav {
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--miniapp-safe-area-bottom) + var(--miniapp-bottom-nav-gap));
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  z-index: 80;
+  pointer-events: none;
+  background: transparent;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.miniapp-bottom-nav.transferly-miniapp-skin,
+.miniapp-bottom-nav.transferly-miniapp-skin-light {
+  background: transparent;
+}
+
+.miniapp-bottom-nav-panel {
+  min-height: var(--miniapp-bottom-nav-height);
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
+@media (max-width: 374px) {
+  html {
+    --miniapp-bottom-nav-gap: 10px;
+    --miniapp-bottom-nav-height: 66px;
+    --miniapp-bottom-content-padding: calc(
+      var(--miniapp-bottom-nav-height) + var(--miniapp-bottom-nav-gap) + var(--miniapp-safe-area-bottom) + 24px
+    );
+  }
+
+  .miniapp-bottom-nav {
+    right: max(0.5rem, env(safe-area-inset-right, 0px));
+    left: max(0.5rem, env(safe-area-inset-left, 0px));
+  }
+}
+
+@media (min-width: 768px) {
+  .miniapp-shell-main {
+    padding-bottom: 0;
+  }
 }
 
 .miniapp-field-message {

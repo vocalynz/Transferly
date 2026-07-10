@@ -20,6 +20,7 @@ export function MiniAppRuntimeGate({ children }) {
         tone="loading"
         title={runtime.label}
         description={runtime.detail}
+        requestId={runtime.diagnostics?.requestId}
       />
     );
   }
@@ -30,6 +31,12 @@ export function MiniAppRuntimeGate({ children }) {
         tone="error"
         title={runtime.label}
         description={runtime.detail}
+        secondaryDetail={
+          runtime.initializationError?.recoverable
+            ? 'Temporary network or service issue detected. Retry is safe.'
+            : null
+        }
+        requestId={runtime.diagnostics?.requestId}
         actionLabel="Retry"
         onAction={runtime.retry}
       />

@@ -25,6 +25,13 @@
 - When a first verification check passes, run the next most relevant check if the change affects shared behavior, payment state, auth, deployment, or user-facing flows.
 - Capture follow-up risks explicitly instead of silently narrowing scope.
 
+## Project Codex Toolkit
+- Use project-local skills in `.codex/skills/` for reusable workflows that are not Transferly-specific, including research synthesis, maintainability review, JSON repair, API rate-limit handling, correlated debugging, regression planning, release readiness, browser research, tool management, and Codex environment validation.
+- Use `.codex/templates/` for concise feature, bug, API, frontend, backend, migration, test, deployment, PR, release, incident, and technical documentation artifacts.
+- Use `.codex/scripts/validate-codex-setup.mjs` after changing Codex configuration, skills, templates, scripts, references, or plugin documentation.
+- Use `.codex/scripts/validate-json.mjs` for JSON configs, manifests, package files, payload examples, and structured data before hand-editing repairs.
+- Follow `.codex/references/browser-privacy.md` for browser-assisted research and testing; prefer isolated browser sessions and never store passwords, tokens, cookies, private browser state, or personal data.
+
 ## Targeted Docs Policy For This Repo
 - Load `/home/codespace/.codex/skills/transferly-project/SKILL.md` for repo-specific workflows when available.
 - For PayPal invoice, payout, OAuth, webhook, or provider adapter contract changes, consult the nearest local reference and official provider docs when endpoint behavior, payload shape, auth, idempotency, or webhook verification is relevant.
@@ -41,6 +48,10 @@
 
 ## Verification
 - Use the fastest relevant checks first.
+- Codex setup checks:
+  - `rg --version`
+  - `node .codex/scripts/validate-codex-setup.mjs`
+  - `node .codex/scripts/validate-json.mjs --self-test`
 - API checks:
   - `npm run lint --prefix api`
   - `npm run db:migrate --prefix api`

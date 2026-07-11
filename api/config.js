@@ -15,6 +15,7 @@ const envSchema = z.object({
   INLINE_QUEUE_MODE: z.coerce.boolean().default(false),
   JWT_SECRET: z.string().min(16).default('transferly-development-secret'),
   JWT_EXPIRES_IN_SECONDS: z.coerce.number().int().positive().default(604800),
+  JWT_CLOCK_SKEW_SECONDS: z.coerce.number().int().min(0).max(300).default(30),
   AUTH_COOKIE_NAME: z.string().min(1).default('transferly_token'),
   PAYPAL_CLIENT_ID: z.string().min(1),
   PAYPAL_CLIENT_SECRET: z.string().min(1),
@@ -59,6 +60,13 @@ const envSchema = z.object({
   JOB_WAIT_MS: z.coerce.number().int().positive().optional(),
   WEBHOOK_QUEUE_WAIT_MS: z.coerce.number().int().positive().optional(),
   ADMIN_API_TOKEN: z.string().default(''),
+  BOT_API_HMAC_SECRET: z.string().default(''),
+  API_HMAC_SECRET: z.string().default(''),
+  BOT_API_HMAC_REQUIRED: z.coerce.boolean().default(false),
+  BOT_API_HMAC_MAX_AGE_MS: z.coerce.number().int().positive().default(300000),
+  BOT_API_HMAC_REPLAY_PROTECTION: z.coerce.boolean().default(true),
+  BOT_API_HMAC_REPLAY_STORE: z.enum(['memory', 'redis']).optional(),
+  BOT_API_HMAC_REPLAY_KEY_PREFIX: z.string().min(1).default('transferly:bot-api-replay'),
   ADMIN_API_ACTOR_ID: z.string().default(''),
   USER_API_TOKENS: z.string().default(''),
   SEED_USER_ID: z.string().min(1).optional(),
@@ -112,6 +120,7 @@ mkdirSync(path.dirname(sqliteDatabasePath), { recursive: true });
 const userApiTokens = parseUserApiTokens(parsed.USER_API_TOKENS);
 const defaultAdminActorId = parsed.ADMIN_API_ACTOR_ID || parsed.SEED_ADMIN_ACTOR_ID || 'system-admin';
 const telegramMiniAppUrl = parsed.TELEGRAM_MINI_APP_URL || parsed.MINI_APP_URL || parsed.FRONTEND_URL;
+const botApiHmacSecret = parsed.BOT_API_HMAC_SECRET || parsed.API_HMAC_SECRET;
 
 function toOrigin(value) {
   try {
@@ -162,6 +171,10 @@ module.exports = {
   TELEGRAM_MINI_APP_URL: telegramMiniAppUrl,
   CORS_ALLOWED_ORIGINS: buildAllowedOrigins(),
   ADMIN_AUTH_ENABLED: Boolean(parsed.ADMIN_API_TOKEN),
+  BOT_API_HMAC_SECRET: botApiHmacSecret,
+  BOT_API_HMAC_ENABLED: Boolean(botApiHmacSecret),
+  BOT_API_HMAC_REQUIRED: parsed.BOT_API_HMAC_REQUIRED,
+  BOT_API_HMAC_REPLAY_STORE: parsed.BOT_API_HMAC_REPLAY_STORE || (parsed.NODE_ENV === 'production' ? 'redis' : 'memory'),
   USER_AUTH_ENABLED: Boolean(parsed.JWT_SECRET) || Object.keys(userApiTokens).length > 0,
   JWT_AUTH_ENABLED: Boolean(parsed.JWT_SECRET),
   DEFAULT_ADMIN_ACTOR_ID: defaultAdminActorId,

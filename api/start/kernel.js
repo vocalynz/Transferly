@@ -107,6 +107,8 @@ function buildCorsOptions() {
       'x-admin-token',
       'x-request-id',
       'x-transferly-client',
+      'x-api-signature',
+      'x-api-timestamp',
       'x-telegram-init-data',
       'x-telegram-start-param',
       'x-telegram-bot-api-secret-token'
@@ -164,6 +166,14 @@ function configureHttpKernel(app) {
   app.use(compression());
   app.use(assignRequestId);
   app.use(requestLogger);
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify(request, _response, buffer) {
+        request.rawBody = buffer.toString('utf8');
+      }
+    })
+  );
   app.use(authenticateRequest);
   app.use(
     rateLimit({
@@ -181,15 +191,6 @@ function configureHttpKernel(app) {
       }
     })
   );
-  app.use(
-    express.json({
-      limit: '1mb',
-      verify(request, _response, buffer) {
-        request.rawBody = buffer.toString('utf8');
-      }
-    })
-  );
-
   app.get('/health', (request, response) => {
     response.json(buildHealthPayload(request));
   });

@@ -22,10 +22,14 @@ if (missing.length > 0) {
 }
 
 const apiSecret = process.env.API_SECRET;
-const adminApiToken = apiSecret || process.env.ADMIN_API_TOKEN;
-const apiHmacSecret = apiSecret || process.env.API_HMAC_SECRET || '';
+const adminApiToken = process.env.ADMIN_API_TOKEN || apiSecret;
+const apiHmacSecret = process.env.API_HMAC_SECRET || '';
 if (!adminApiToken) {
   console.error('❌ Bot environment is missing API credentials. Set API_SECRET or ADMIN_API_TOKEN.');
+  process.exit(1);
+}
+if (isProduction && !apiHmacSecret) {
+  console.error('❌ Bot environment is missing API_HMAC_SECRET for signed bot-to-API requests.');
   process.exit(1);
 }
 

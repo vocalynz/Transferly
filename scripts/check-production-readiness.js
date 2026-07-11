@@ -77,6 +77,8 @@ addCheck('miniapp env example exists', fileExists('miniapp/.env.example'));
   'REDIS_URL',
   'JWT_SECRET',
   'ADMIN_API_TOKEN',
+  'BOT_API_HMAC_SECRET',
+  'BOT_API_HMAC_REPLAY_STORE',
   'PAYPAL_CLIENT_ID',
   'PAYPAL_CLIENT_SECRET',
   'PAYPAL_WEBHOOK_ID',
@@ -93,6 +95,7 @@ addCheck('miniapp env example exists', fileExists('miniapp/.env.example'));
   'API_URL',
   'MINI_APP_URL',
   'ADMIN_API_TOKEN',
+  'API_HMAC_SECRET',
   'BOT_UPDATE_MODE',
   'BOT_WEBHOOK_URL',
   'BOT_WEBHOOK_SECRET',
@@ -184,6 +187,7 @@ if (process.env.NODE_ENV === 'production') {
     'FRONTEND_URL',
     'REDIS_URL',
     'JWT_SECRET',
+    'BOT_API_HMAC_SECRET',
     'PAYPAL_CLIENT_ID',
     'PAYPAL_CLIENT_SECRET',
     'PAYPAL_WEBHOOK_ID',
@@ -193,6 +197,12 @@ if (process.env.NODE_ENV === 'production') {
   ].forEach((key) => {
     addCheck(`production env ${key}`, Boolean(process.env[key]), `${key} must be set before deployment`);
   });
+
+  addCheck(
+    'production bot API HMAC replay store uses Redis',
+    (process.env.BOT_API_HMAC_REPLAY_STORE || 'redis') === 'redis',
+    'Set BOT_API_HMAC_REPLAY_STORE=redis so bot-to-API request signatures cannot be replayed across API instances.'
+  );
 
   addCheck(
     'production miniapp API URL',
@@ -212,7 +222,8 @@ if (process.env.NODE_ENV === 'production') {
     'ADMIN_TELEGRAM_USERNAME',
     'API_URL',
     'BOT_TOKEN',
-    'ADMIN_API_TOKEN'
+    'ADMIN_API_TOKEN',
+    'API_HMAC_SECRET'
   ].forEach((key) => {
     addCheck(`production bot env ${key}`, Boolean(process.env[key]), `${key} must be set before bot deployment`);
   });

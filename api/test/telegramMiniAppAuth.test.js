@@ -40,6 +40,18 @@ function currentAuthDate() {
 }
 
 describe('Telegram Mini App init data validation', () => {
+  test('rejects empty init data before signature validation', () => {
+    assertTelegramError(
+      () =>
+        validateTelegramMiniAppInitData('', {
+          botToken,
+          expiresInSeconds: 3600
+        }),
+      'TELEGRAM_INIT_DATA_EMPTY',
+      401
+    );
+  });
+
   test('accepts signed init data inside the configured expiry window', () => {
     const parsed = validateTelegramMiniAppInitData(
       createInitData({
@@ -83,7 +95,7 @@ describe('Telegram Mini App init data validation', () => {
       () =>
         validateTelegramMiniAppInitData(
           createInitData({
-            authDate: currentAuthDate() + 301,
+            authDate: currentAuthDate() + 31,
             user: {
               id: 12345
             }
@@ -96,6 +108,21 @@ describe('Telegram Mini App init data validation', () => {
       'TELEGRAM_AUTH_DATE_INVALID',
       401
     );
+
+    const acceptedWithExplicitGrace = validateTelegramMiniAppInitData(
+      createInitData({
+        authDate: currentAuthDate() + 31,
+        user: {
+          id: 12345
+        }
+      }),
+      {
+        botToken,
+        expiresInSeconds: 3600,
+        futureSkewSeconds: 60
+      }
+    );
+    assert.equal(acceptedWithExplicitGrace.user.id, 12345);
 
     assertTelegramError(
       () =>

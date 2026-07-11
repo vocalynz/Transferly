@@ -70,7 +70,9 @@ const envSchema = z.object({
   SEED_AVAILABLE_BALANCE: z.coerce.number().int().min(0).optional(),
   SEED_FROZEN_BALANCE: z.coerce.number().int().min(0).optional(),
   SEED_PAID_OUT_BALANCE: z.coerce.number().int().min(0).optional(),
-  SEED_ADMIN_ACTOR_ID: z.string().min(1).optional()
+  SEED_ADMIN_ACTOR_ID: z.string().min(1).optional(),
+  TRANSFERLY_OWNER_TELEGRAM_USER_IDS: z.string().default(''),
+  TRANSFERLY_ADMIN_TELEGRAM_USER_IDS: z.string().default('')
 });
 
 const parsed = envSchema.parse(process.env);
@@ -140,6 +142,18 @@ function buildAllowedOrigins() {
   return [...origins];
 }
 
+function parseTelegramUserIds(value) {
+  return new Set(
+    splitCsv(value, (entry) => {
+      const id = Number(entry);
+      if (!Number.isFinite(id) || id <= 0) {
+        throw new Error(`Invalid Telegram user ID: ${entry}. Expected positive integer.`);
+      }
+      return String(id);
+    })
+  );
+}
+
 module.exports = {
   ...parsed,
   SQLITE_DATABASE_PATH: sqliteDatabasePath,
@@ -152,6 +166,8 @@ module.exports = {
   JWT_AUTH_ENABLED: Boolean(parsed.JWT_SECRET),
   DEFAULT_ADMIN_ACTOR_ID: defaultAdminActorId,
   USER_API_TOKEN_MAP: userApiTokens,
+  OWNER_TELEGRAM_USER_IDS: parseTelegramUserIds(parsed.TRANSFERLY_OWNER_TELEGRAM_USER_IDS),
+  ADMIN_TELEGRAM_USER_IDS: parseTelegramUserIds(parsed.TRANSFERLY_ADMIN_TELEGRAM_USER_IDS),
   HIGH_RISK_COUNTRIES: splitCsv(parsed.HIGH_RISK_COUNTRIES, (entry) => entry.toUpperCase()),
   HIGH_RISK_CURRENCIES: splitCsv(parsed.HIGH_RISK_CURRENCIES, (entry) => entry.toUpperCase()),
   SUSPICIOUS_INVOICE_KEYWORDS: splitCsv(parsed.SUSPICIOUS_INVOICE_KEYWORDS, (entry) => entry.toLowerCase())

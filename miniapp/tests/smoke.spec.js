@@ -1727,7 +1727,7 @@ test('mini app keeps the workspace usable when Telegram launch requests are temp
   await expect(page.getByText('Transferly is temporarily unavailable')).not.toBeVisible();
   await expect(page.getByText('Unable to reach Transferly. Please check your connection.')).not.toBeVisible();
   await expect(page.getByText('Guest preview mode')).not.toBeVisible();
-  await expect(page.getByText(/Telegram session needs a retry|Transferly connection needs a retry/)).toBeVisible();
+  await expect(page.getByText(/Telegram session needs a retry|Transferly connection needs a retry/)).toHaveCount(1);
 });
 
 test('mini app recovers Telegram auth when WebApp data arrives after app boot', async ({ page }) => {

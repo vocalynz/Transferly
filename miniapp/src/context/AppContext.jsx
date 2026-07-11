@@ -78,6 +78,7 @@ import {
 } from '../lib/api';
 import { getRawTelegramInitData, getTelegramStartParam } from '../lib/telegramMiniApp';
 import { useTelegramMiniApp } from './TelegramMiniAppContext';
+import { getAuthStateManager, AUTH_STATES } from '../lib/authStateManager';
 
 export const AppContext = createContext();
 
@@ -201,8 +202,19 @@ function saveTopUpOrders(userId, orders) {
     return;
   }
 
-  window.localStorage.setItem(getTopUpOrdersStorageKey(userId), JSON.stringify(orders));
-  window.localStorage.removeItem(getLegacyTopUpOrdersStorageKey(userId));
+  try {
+    window.localStorage.setItem(getTopUpOrdersStorageKey(userId), JSON.stringify(orders));
+    window.localStorage.removeItem(getLegacyTopUpOrdersStorageKey(userId));
+  } catch (error) {
+    // Storage quota exceeded or unavailable - log but don't crash
+    if (error.name === 'QuotaExceededError') {
+      console.warn('[AppContext] Could not save top-up orders: storage quota exceeded', error);
+    } else if (error.name === 'SecurityError') {
+      console.warn('[AppContext] Could not save top-up orders: storage unavailable (private mode)', error);
+    } else {
+      console.error('[AppContext] Could not save top-up orders', error);
+    }
+  }
 }
 
 function normalizeReceipt(receipt) {
@@ -363,6 +375,7 @@ function buildReceiptPayload(receiptData) {
 
 export function AppContextProvider({ children }) {
   const telegram = useTelegramMiniApp();
+  const authStateManager = getAuthStateManager();
   const [user, setUserState] = useState(null);
   const [profile, setProfileState] = useState(null);
   const [config, setConfigState] = useState(defaultConfig);
@@ -371,6 +384,7 @@ export function AppContextProvider({ children }) {
   const [testimonials, setTestimonialsState] = useState([]);
   const [loading, setLoading] = useState(true);
   const [telegramAuthState, setTelegramAuthState] = useState('idle');
+  const [authState, setAuthState] = useState(() => authStateManager.getCurrentState() || { state: 'detecting-runtime' });
   const [allUsers, setAllUsers] = useState([]);
   const [invoices, setInvoicesState] = useState([]);
   const [invoiceReminderConfigurations, setInvoiceReminderConfigurationsState] = useState([]);
@@ -510,6 +524,10 @@ export function AppContextProvider({ children }) {
   }, [applySnapshot]);
 
   const fetchCommandCenter = useCallback(async () => {
+    // Gate behind authentication
+    if (authState?.state !== AUTH_STATES.AUTHENTICATED) {
+      return null;
+    }
     try {
       const payload = await getMiniAppCommandCenter();
       const nextCommandCenter = payload?.commandCenter || null;
@@ -520,7 +538,7 @@ export function AppContextProvider({ children }) {
       console.error('Failed to fetch mini app command center', error);
       return null;
     }
-  }, []);
+  }, [authState?.state]);
 
   const fetchReceipts = useCallback(async () => {
     const snapshot = await getMe();
@@ -585,6 +603,10 @@ export function AppContextProvider({ children }) {
   }, []);
 
   const fetchPaymentProviders = useCallback(async () => {
+    // Gate behind authentication
+    if (authState?.state !== AUTH_STATES.AUTHENTICATED) {
+      return [];
+    }
     try {
       const payload = await listPaymentProvidersRequest();
       const providers = Array.isArray(payload?.data) ? payload.data : [];
@@ -595,9 +617,13 @@ export function AppContextProvider({ children }) {
       setPaymentProvidersState([]);
       return [];
     }
-  }, []);
+  }, [authState?.state]);
 
   const fetchProviderHealth = useCallback(async () => {
+    // Gate behind authentication
+    if (authState?.state !== AUTH_STATES.AUTHENTICATED) {
+      return [];
+    }
     try {
       const payload = await listPaymentProviderHealthRequest();
       const report = Array.isArray(payload?.data) ? payload.data : [];
@@ -608,7 +634,7 @@ export function AppContextProvider({ children }) {
       setProviderHealthState([]);
       return [];
     }
-  }, []);
+  }, [authState?.state]);
 
   const fetchProviderBalances = useCallback(async (providers = []) => {
     const providerKeys = [...new Set(providers.map(readProviderKey).filter(Boolean))];
@@ -818,32 +844,65 @@ export function AppContextProvider({ children }) {
 
   const authenticateTelegramMiniApp = useCallback(async () => {
     if (!telegramInitData) {
+      authStateManager.recordError({
+        code: 'AUTH_INIT_DATA_MISSING',
+        message: 'Telegram initData not available'
+      });
       setTelegramAuthState(telegramLaunchDetected ? 'pending' : 'unavailable');
       return false;
     }
 
-    setTelegramAuthState('authenticating');
-
     try {
-      const result = await loginWithTelegramMiniAppRequest({
-        initData: telegramInitData,
-        startParam: telegramStartParam
+      // Use authStateManager to execute authentication (prevents parallel requests + retry logic)
+      const result = await authStateManager.executeAuthentication(async () => {
+        return loginWithTelegramMiniAppRequest({
+          initData: telegramInitData,
+          startParam: telegramStartParam
+        });
       });
+
       if (!result?.token) {
-        const missingTokenError = new Error('Transferly did not return a session token.');
-        missingTokenError.code = 'SESSION_TOKEN_MISSING';
-        throw missingTokenError;
+        authStateManager.recordError({
+          code: 'SESSION_TOKEN_MISSING',
+          message: 'Transferly did not return a session token'
+        });
+        setTelegramAuthState('failed');
+        return false;
       }
+
       setStoredToken(result.token);
       const snapshot = await getMe();
-      applySnapshot(snapshot);
+      const applied = applySnapshot(snapshot);
+      authStateManager.setAuthenticated(applied?.user || null);
       setTelegramAuthState('authenticated');
       return true;
     } catch (error) {
+      // Classify the error
+      if (error.code === 'AUTH_SIGNATURE_INVALID') {
+        authStateManager.recordError({
+          code: 'AUTH_SIGNATURE_INVALID',
+          message: error.message
+        });
+      } else if (error.code === 'AUTH_DATA_EXPIRED') {
+        authStateManager.recordError({
+          code: 'AUTH_DATA_EXPIRED',
+          message: error.message
+        });
+      } else if (error.status === 401 || error.status === 403) {
+        authStateManager.recordError({
+          code: 'AUTH_SIGNATURE_INVALID',
+          message: 'Invalid authentication credentials'
+        });
+      } else {
+        authStateManager.recordError({
+          code: 'API_UNREACHABLE',
+          message: error.message
+        });
+      }
       setTelegramAuthState('failed');
-      throw error;
+      return false;
     }
-  }, [applySnapshot, telegramInitData, telegramLaunchDetected, telegramStartParam]);
+  }, [applySnapshot, telegramInitData, telegramLaunchDetected, telegramStartParam, authStateManager]);
 
   const refreshClientHealth = useCallback(async () => {
     try {
@@ -924,11 +983,18 @@ export function AppContextProvider({ children }) {
       try {
         const snapshot = await getMe();
         if (isActive()) {
-          applySnapshot(snapshot);
+          const applied = applySnapshot(snapshot);
+          authStateManager.setAuthenticated(applied?.user || null);
+          setTelegramAuthState('authenticated');
         }
       } catch (error) {
-        if (error.status === 401 || error.status === 403) {
+        // Only clear token on AUTH failures, NOT on provider/connection failures
+        if (error.status === 401 || error.status === 403 || error.code === 'SESSION_EXPIRED') {
           clearStoredToken();
+          authStateManager.recordError({
+            code: 'SESSION_EXPIRED',
+            message: 'Session has expired, attempting to reauthenticate'
+          });
           try {
             await authenticateTelegramMiniApp();
           } catch (authError) {
@@ -945,6 +1011,7 @@ export function AppContextProvider({ children }) {
             }
           }
         } else if (isRecoverableConnectionError(error)) {
+          // Connection errors do NOT clear token - preserve session for retry
           setLastInitializationIssue(buildInitializationIssue(error));
           logInitializationIssue('Transferly account snapshot unavailable; continuing with public workspace shell.', error);
         } else {
@@ -969,7 +1036,7 @@ export function AppContextProvider({ children }) {
         setLoading(false);
       }
     }
-  }, [applyBootstrap, applySnapshot, authenticateTelegramMiniApp, refreshClientHealth]);
+  }, [applyBootstrap, applySnapshot, authenticateTelegramMiniApp, refreshClientHealth, authStateManager]);
 
   useEffect(() => {
     let active = true;
@@ -980,7 +1047,56 @@ export function AppContextProvider({ children }) {
     };
   }, [initializeApp]);
 
-  const retryInitialization = useCallback(() => initializeApp(), [initializeApp]);
+  // Subscribe to authStateManager changes
+  useEffect(() => {
+    let mounted = true;  // Track component mount status to prevent stale updates
+
+    const unsubscribe = authStateManager.subscribe((nextAuthState) => {
+      // Guard against state updates after unmount
+      if (mounted && nextAuthState) {
+        setAuthState(nextAuthState);
+      }
+    });
+
+    // Notify authStateManager that Telegram runtime is available
+    authStateManager.setTelegramDetected(Boolean(telegram.available), telegramInitData || null);
+
+    return () => {
+      mounted = false;  // Mark as unmounted
+      unsubscribe();    // Clean up subscription
+    };
+  }, [telegram.available, telegramInitData, authStateManager]);
+
+  // When initData becomes available and we're waiting, resume authentication
+  useEffect(() => {
+    let mounted = true;  // Track component mount status
+
+    if (!telegramInitData) {
+      return;
+    }
+
+    if (authState?.state === AUTH_STATES.WAITING_FOR_INIT_DATA) {
+      // Check mounted status before resuming auth
+      if (mounted) {
+        authenticateTelegramMiniApp().catch((error) => {
+          // Handle any async errors that occur after unmount has been initiated
+          if (mounted) {
+            console.error('[AppContext] Auth resume error', error);
+          }
+        });
+      }
+    }
+
+    return () => {
+      mounted = false;
+    };
+  }, [telegramInitData, authState?.state, authenticateTelegramMiniApp]);
+
+  const retryInitialization = useCallback(() => {
+    authStateManager.resetRetries();
+    authStateManager.clearError();
+    return initializeApp();
+  }, [authStateManager, initializeApp]);
 
   const logout = useCallback(async () => {
     clearStoredToken();
@@ -1593,6 +1709,8 @@ export function AppContextProvider({ children }) {
     profile,
     loading,
     telegramAuthState,
+    authState,
+    isAuthenticated: authState?.state === AUTH_STATES.AUTHENTICATED,
     logout,
     deleteAccount,
     config,

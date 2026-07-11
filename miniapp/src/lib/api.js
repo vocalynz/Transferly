@@ -8,6 +8,7 @@ const API_DEBUG = import.meta.env.VITE_API_DEBUG === 'true' || import.meta.env.D
 const TOKEN_STORAGE_KEY = 'transferly_api_token';
 const ADMIN_TOKEN_STORAGE_KEY = 'transferly_admin_api_token';
 const LEGACY_TOKEN_STORAGE_KEY = 'slipcraft_api_token';
+const BOOTSTRAP_CACHE_KEY = 'transferly_bootstrap_cache_v1';
 const SAFE_RETRY_METHODS = new Set(['GET', 'HEAD']);
 const RETRYABLE_STATUS_CODES = new Set([408, 425, 429, 500, 502, 503, 504]);
 let lastApiFailure = null;
@@ -167,22 +168,38 @@ export function getApiDiagnostics() {
 }
 
 export function getStoredToken() {
-  const currentToken = window.localStorage.getItem(TOKEN_STORAGE_KEY);
-  if (currentToken) {
-    return currentToken;
-  }
+  try {
+    const currentToken = window.localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (currentToken) {
+      return currentToken;
+    }
 
-  const legacyToken = window.localStorage.getItem(LEGACY_TOKEN_STORAGE_KEY);
-  if (legacyToken) {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, legacyToken);
-    return legacyToken;
-  }
+    const legacyToken = window.localStorage.getItem(LEGACY_TOKEN_STORAGE_KEY);
+    if (legacyToken) {
+      try {
+        window.localStorage.setItem(TOKEN_STORAGE_KEY, legacyToken);
+      } catch (storageError) {
+        // Storage is full or unavailable - still return token for this session
+        console.warn('[API] Could not migrate legacy token to new storage', storageError);
+      }
+      return legacyToken;
+    }
 
-  return null;
+    return null;
+  } catch (error) {
+    // localStorage unavailable (private mode, permissions, etc.)
+    console.warn('[API] localStorage.getItem failed', error);
+    return null;
+  }
 }
 
 export function getStoredAdminToken() {
-  return window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) || null;
+  try {
+    return window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) || null;
+  } catch (error) {
+    console.warn('[API] localStorage.getItem failed for admin token', error);
+    return null;
+  }
 }
 
 export function setStoredToken(token) {
@@ -191,22 +208,67 @@ export function setStoredToken(token) {
     return;
   }
 
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  try {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } catch (error) {
+    // Storage is full or unavailable
+    if (error.name === 'QuotaExceededError') {
+      console.warn('[API] localStorage quota exceeded, clearing old cache', error);
+      try {
+        // Try to clear old cache entries to make room
+        window.localStorage.removeItem(BOOTSTRAP_CACHE_KEY);
+        window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      } catch (retryError) {
+        console.error('[API] Could not store token even after clearing cache', retryError);
+      }
+    } else if (error.name === 'SecurityError') {
+      // Private/incognito mode - session-only is acceptable
+      console.warn('[API] localStorage unavailable (private mode), using session-only mode', error);
+    } else {
+      console.error('[API] Unexpected storage error', error);
+    }
+  }
 }
 
 export function setStoredAdminToken(token) {
   if (!token) {
-    window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+    try {
+      window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+    } catch (error) {
+      console.warn('[API] localStorage.removeItem failed', error);
+    }
     return;
   }
 
-  window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+  try {
+    window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+  } catch (error) {
+    if (error.name === 'QuotaExceededError') {
+      console.warn('[API] localStorage quota exceeded', error);
+    } else if (error.name === 'SecurityError') {
+      console.warn('[API] localStorage unavailable (private mode)', error);
+    } else {
+      console.error('[API] Unexpected storage error', error);
+    }
+  }
 }
 
 export function clearStoredToken() {
-  window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-  window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
-  window.localStorage.removeItem(LEGACY_TOKEN_STORAGE_KEY);
+  try {
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch (error) {
+    console.warn('[API] Could not remove token', error);
+  }
+  try {
+    window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+  } catch (error) {
+    console.warn('[API] Could not remove admin token', error);
+  }
+  try {
+    window.localStorage.removeItem(LEGACY_TOKEN_STORAGE_KEY);
+  } catch (error) {
+    console.warn('[API] Could not remove legacy token', error);
+  }
 }
 
 function getStoredTokenForPath(path) {

@@ -95,7 +95,7 @@ export function MiniAppRuntimeGate({ children }) {
     );
   }
 
-  if (miniAppWorkspace && blockingStatuses.has(runtime.status)) {
+  if (miniAppWorkspace && runtime.status === 'offline') {
     return (
       <>
         <MiniAppRuntimeNotice runtime={runtime} />

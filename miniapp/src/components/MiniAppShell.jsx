@@ -26,6 +26,7 @@ import {
 import toast from 'react-hot-toast';
 import { useAppContext } from '../context/AppContext';
 import { useTelegramMiniApp } from '../context/TelegramMiniAppContext';
+import AuthErrorRecoveryPanel from './AuthErrorRecoveryPanel';
 
 const railItems = [
   { label: 'Wallet Home', to: '/miniapp', icon: Home },
@@ -132,7 +133,7 @@ export default function MiniAppShell({
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, profile, telegramAuthState } = useAppContext();
+  const { user, profile, telegramAuthState, authState, lastInitializationIssue, retryInitialization } = useAppContext();
   const telegram = useTelegramMiniApp();
   const { configureBackButton, configureSettingsButton, impact } = telegram;
   const viewport = telegram.viewport || {};
@@ -477,6 +478,12 @@ export default function MiniAppShell({
             <Bot size={14} />
             {sessionLabel}
           </div>
+
+          <AuthErrorRecoveryPanel
+            authState={authState}
+            initializationIssue={lastInitializationIssue}
+            onRetry={retryInitialization}
+          />
 
           {showCommunityModal ? (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/72 px-4 py-6 backdrop-blur-sm">

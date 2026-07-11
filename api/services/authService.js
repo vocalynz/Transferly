@@ -46,10 +46,20 @@ function buildTelegramEmail(telegramUserId) {
   return `telegram-${telegramUserId}@telegram.transferly.local`;
 }
 
+function isTelegramOwner(telegramUserId) {
+  return config.OWNER_TELEGRAM_USER_IDS.has(String(telegramUserId));
+}
+
+function isTelegramAdmin(telegramUserId) {
+  return config.ADMIN_TELEGRAM_USER_IDS.has(String(telegramUserId)) ||
+    isTelegramOwner(telegramUserId);
+}
+
 async function createTelegramUser(telegramUser, client) {
   const platformConfig = await platformConfigRepository.get(client);
   const userId = randomUUID();
   const displayName = buildTelegramDisplayName(telegramUser);
+  const isAdmin = isTelegramAdmin(telegramUser.id);
 
   await userRepository.upsert(
     {
@@ -67,7 +77,7 @@ async function createTelegramUser(telegramUser, client) {
     {
       userId,
       name: displayName,
-      isAdmin: false,
+      isAdmin,
       points: platformConfig.signup_bonus,
       telegramChatId: String(telegramUser.id),
       telegramUsername: telegramUser.username || null
@@ -106,7 +116,8 @@ async function createTelegramUser(telegramUser, client) {
       entityId: userId,
       metadata: {
         telegramUserId: String(telegramUser.id),
-        username: telegramUser.username || null
+        username: telegramUser.username || null,
+        isAdmin
       }
     },
     client
@@ -120,12 +131,56 @@ async function resolveTelegramUser(telegramUser, client) {
   if (existingAccount?.userId) {
     const linkedUser = await userRepository.findById(existingAccount.userId, client);
     if (linkedUser) {
+      // Upgrade to admin if this Telegram ID is in the admin list
+      if (isTelegramAdmin(telegramUser.id) && !linkedUser.profile?.isAdmin) {
+        await profileRepository.updateByUserId(
+          linkedUser.id,
+          { isAdmin: true },
+          client
+        );
+        await auditLogService.log(
+          {
+            actorType: AUDIT_ACTOR_TYPE.USER,
+            actorId: linkedUser.id,
+            action: 'profile.admin_status_upgraded',
+            entityType: 'user',
+            entityId: linkedUser.id,
+            metadata: {
+              telegramUserId: String(telegramUser.id),
+              reason: 'Matched TRANSFERLY_OWNER_TELEGRAM_USER_IDS or TRANSFERLY_ADMIN_TELEGRAM_USER_IDS'
+            }
+          },
+          client
+        );
+      }
       return linkedUser;
     }
   }
 
   const existingUser = await userRepository.findByEmail(buildTelegramEmail(telegramUser.id), client);
   if (existingUser) {
+    // Upgrade to admin if this Telegram ID is in the admin list
+    if (isTelegramAdmin(telegramUser.id) && !existingUser.profile?.isAdmin) {
+      await profileRepository.updateByUserId(
+        existingUser.id,
+        { isAdmin: true },
+        client
+      );
+      await auditLogService.log(
+        {
+          actorType: AUDIT_ACTOR_TYPE.USER,
+          actorId: existingUser.id,
+          action: 'profile.admin_status_upgraded',
+          entityType: 'user',
+          entityId: existingUser.id,
+          metadata: {
+            telegramUserId: String(telegramUser.id),
+            reason: 'Matched TRANSFERLY_OWNER_TELEGRAM_USER_IDS or TRANSFERLY_ADMIN_TELEGRAM_USER_IDS'
+          }
+        },
+        client
+      );
+    }
     return existingUser;
   }
 

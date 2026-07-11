@@ -42,8 +42,8 @@ const paypalLanes = [
 
 const laneResourceMap = {
   overview: 'overview',
-  invoices: 'overview',
-  payouts: 'overview',
+  invoices: 'invoices',
+  payouts: 'payouts',
   payments: 'payments',
   orders: 'orders',
   transactions: 'transactions',
@@ -475,10 +475,14 @@ function PayPalInvoiceLane({ readiness }) {
     <div className="space-y-4">
       <LaneHeader
         eyebrow="PayPal Invoicing API"
-        title="Invoice operations"
+        title="Invoice lane"
         body="Create, preview, send, refresh, remind, and cancel supported PayPal invoice records through Transferly workflows."
       />
       <ReadinessPanel readiness={readiness} />
+      <CapabilityList
+        title="Available invoice actions"
+        items={['Create invoice draft', 'Preview totals before provider state', 'Send official PayPal invoice', 'Refresh invoice status', 'Send reminder', 'Cancel invoice safely']}
+      />
       <PaymentsTab embedded mode="invoice" providerFilter="paypal" />
     </div>
   );
@@ -489,13 +493,13 @@ function PayPalPayoutLane({ readiness }) {
     <div className="space-y-4">
       <LaneHeader
         eyebrow="PayPal Payouts API"
-        title="Payout operations"
+        title="Payout lane"
         body="Preview and submit PayPal payouts with Transferly review, risk checks, audit logs, and idempotency controls."
       />
       <ReadinessPanel readiness={readiness} />
       <CapabilityList
-        title="Money movement safeguards"
-        items={['Idempotency key required', 'Risk checks before submission', 'Approval and rejection flow', 'Audit log trail', 'No duplicate payout execution']}
+        title="Available payout actions"
+        items={['Review payout request', 'Preview fees and eligibility', 'Require idempotency key', 'Approve or reject manually', 'Refresh provider status', 'Preserve audit trail']}
       />
       <PaymentsTab embedded mode="payout" providerFilter="paypal" />
     </div>

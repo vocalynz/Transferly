@@ -877,23 +877,47 @@ export function AppContextProvider({ children }) {
         writeCachedBootstrap(bootstrapPayload);
         setBootstrapSource('network');
       } catch (error) {
+        const issue = buildInitializationIssue(error);
         const cachedBootstrap = readCachedBootstrap();
-        if (!cachedBootstrap || !isRecoverableConnectionError(error)) {
+        if (!issue.recoverable) {
           throw error;
         }
 
-        logInitializationIssue('Transferly bootstrap unavailable; using cached public workspace data.', error);
+        logInitializationIssue(
+          cachedBootstrap
+            ? 'Transferly bootstrap unavailable; using cached public workspace data.'
+            : 'Transferly bootstrap unavailable; using built-in public workspace defaults.',
+          error
+        );
         if (!isActive()) {
           return;
         }
-        applyBootstrap(cachedBootstrap);
-        setBootstrapSource('cache');
-        setLastInitializationIssue(buildInitializationIssue(error));
+        if (cachedBootstrap) {
+          applyBootstrap(cachedBootstrap);
+          setBootstrapSource('cache');
+        } else {
+          setBootstrapSource('fallback');
+        }
+        setLastInitializationIssue(issue);
       }
 
       const token = getStoredToken() || getStoredAdminToken();
       if (!token) {
-        await authenticateTelegramMiniApp();
+        try {
+          await authenticateTelegramMiniApp();
+        } catch (error) {
+          const issue = buildInitializationIssue(error);
+          if (!issue.recoverable) {
+            throw error;
+          }
+          logInitializationIssue(
+            'Transferly Telegram session exchange unavailable; keeping workspace shell available.',
+            error
+          );
+          if (isActive()) {
+            setLastInitializationIssue(issue);
+          }
+        }
         return;
       }
 
@@ -905,7 +929,21 @@ export function AppContextProvider({ children }) {
       } catch (error) {
         if (error.status === 401 || error.status === 403) {
           clearStoredToken();
-          await authenticateTelegramMiniApp();
+          try {
+            await authenticateTelegramMiniApp();
+          } catch (authError) {
+            const issue = buildInitializationIssue(authError);
+            if (!issue.recoverable) {
+              throw authError;
+            }
+            logInitializationIssue(
+              'Transferly Telegram session refresh unavailable; keeping workspace shell available.',
+              authError
+            );
+            if (isActive()) {
+              setLastInitializationIssue(issue);
+            }
+          }
         } else if (isRecoverableConnectionError(error)) {
           setLastInitializationIssue(buildInitializationIssue(error));
           logInitializationIssue('Transferly account snapshot unavailable; continuing with public workspace shell.', error);
@@ -1585,7 +1623,7 @@ export function AppContextProvider({ children }) {
     lastInitializationIssue,
     apiEnvironment: getApiEnvironmentStatus(),
     apiDiagnostics: getApiDiagnostics(),
-    degradedMode: bootstrapSource === 'cache',
+    degradedMode: bootstrapSource === 'cache' || bootstrapSource === 'fallback',
     refreshClientHealth,
     topUpOrders,
     adminTopUpOrders,

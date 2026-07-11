@@ -40,6 +40,17 @@ The Telegram bot is a focused entry point for Transferly. It should not duplicat
 - Telegram updates are deduplicated in memory with `BOT_UPDATE_DEDUPE_TTL_MS` and `BOT_UPDATE_DEDUPE_MAX_ENTRIES` to avoid repeated callback processing during retries.
 - Subscription alert sweeps are opt-in with `BOT_RUN_SUBSCRIPTION_ALERT_SWEEP=true` so the bot does not run hidden advanced workflows by default.
 
+## Mini App Launch Configuration
+
+- `MINI_APP_URL` is the bot runtime source of truth for launch buttons and must match the production Mini App URL configured with BotFather.
+- Production launch URL: `https://transferly-nine.vercel.app`.
+- Bot-owned launch surfaces are `/start` and the persistent menu button when `BOT_CONFIGURE_MENU_BUTTON=true`.
+- BotFather owns the bot profile, menu button URL, Mini App URL/domain setup, and public start-link behavior. Keep those values aligned with `MINI_APP_URL` and `BOT_ALLOWED_MINI_APP_HOSTS`.
+- Mini App runtime code owns `ready()`, `expand()`, viewport CSS variables, safe-area handling, theme updates, and fullscreen API calls.
+- Fullscreen uses the Telegram Web App API on clients that support it. Older clients must keep working in expanded or browser fallback mode.
+- Direct links and start parameters should route into the Mini App without adding duplicate bot dashboard flows.
+- Orientation, viewport height, safe-area, and fullscreen state are client/runtime behavior; do not document unsupported BotFather options as deployment requirements.
+
 ## Error And Recovery Behavior
 
 - Do not expose raw API payloads, tokens, signatures, Mini App init data, or provider payloads in logs.

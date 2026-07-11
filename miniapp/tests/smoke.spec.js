@@ -1354,7 +1354,7 @@ test('mini app displays provider API error codes and request IDs', async ({ page
   await primeMiniAppUi(page);
   await mockTransferlyApi(page, {
     providerFailures: {
-      'GET /api/providers/stripe/readiness': {
+      'GET /api/providers/stripe/dashboard': {
         status: 429,
         code: 'RATE_LIMITED',
         message: 'Provider API rate limit reached.',
@@ -1373,7 +1373,7 @@ test('mini app displays provider API error codes and request IDs', async ({ page
   await expect(page.getByText('Retry after 2s')).toBeVisible();
 });
 
-for (const width of [360, 390, 430]) {
+for (const width of [320, 360, 375, 390, 430]) {
   test(`mini app provider command center remains usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await primeMiniAppUi(page);
@@ -1397,7 +1397,7 @@ test('mini app bottom navigation remains fixed while scrolling on small screens'
   await primeMiniAppUi(page);
   await mockTransferlyApi(page);
 
-  for (const width of [360, 390, 430]) {
+  for (const width of [320, 360, 375, 390, 430]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/miniapp/services/paypal/overview');
 
@@ -1440,6 +1440,125 @@ test('mini app bottom navigation remains fixed while scrolling on small screens'
     expect(afterReturn, `bottom nav has a layout box after return scroll at ${width}px`).toBeTruthy();
     expect(Math.abs(afterReturn.y - before.y), `bottom nav y-position is stable after return at ${width}px`).toBeLessThanOrEqual(1);
   }
+});
+
+test('mini app tracks Telegram viewport modes and fullscreen transitions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await primeMiniAppUi(page);
+  await mockTransferlyApi(page, { seedTokens: false });
+  await page.route('**/telegram-web-app.js', async (route) => {
+    await route.fulfill({
+      contentType: 'application/javascript',
+      body: `
+        const handlers = {};
+        const webApp = {
+          version: '8.0',
+          platform: 'ios',
+          isExpanded: true,
+          isFullscreen: false,
+          viewportHeight: 720,
+          viewportStableHeight: 760,
+          safeAreaInset: { top: 6, right: 0, bottom: 12, left: 0 },
+          contentSafeAreaInset: { top: 10, right: 0, bottom: 24, left: 0 },
+          initData: 'query_id=fullscreen-client&user=%7B%22id%22%3A9003%2C%22first_name%22%3A%22Full%22%2C%22last_name%22%3A%22Screen%22%7D&auth_date=1770000000&hash=test-signature',
+          initDataUnsafe: {
+            start_param: 'dashboard',
+            user: {
+              id: 9003,
+              first_name: 'Full',
+              last_name: 'Screen'
+            }
+          },
+          themeParams: {},
+          isVersionAtLeast(version) {
+            const requested = String(version).split('.').map(Number);
+            const current = this.version.split('.').map(Number);
+            return current[0] > requested[0] || (current[0] === requested[0] && current[1] >= requested[1]);
+          },
+          ready() {},
+          expand() {
+            this.isExpanded = true;
+          },
+          requestFullscreen() {
+            this.isFullscreen = true;
+            this.viewportHeight = 844;
+            this.viewportStableHeight = 844;
+            handlers.fullscreenChanged?.();
+            handlers.viewportChanged?.();
+          },
+          exitFullscreen() {
+            this.isFullscreen = false;
+            this.viewportHeight = 720;
+            this.viewportStableHeight = 760;
+            handlers.fullscreenChanged?.();
+            handlers.viewportChanged?.();
+          },
+          onEvent(event, callback) {
+            handlers[event] = callback;
+          },
+          offEvent(event, callback) {
+            if (handlers[event] === callback) {
+              delete handlers[event];
+            }
+          },
+          setHeaderColor() {},
+          setBackgroundColor() {},
+          BackButton: {
+            show() {},
+            hide() {},
+            onClick() {},
+            offClick() {}
+          },
+          SettingsButton: {
+            show() {},
+            hide() {},
+            onClick() {},
+            offClick() {}
+          },
+          MainButton: {
+            setText() {},
+            enable() {},
+            show() {},
+            hide() {},
+            onClick() {},
+            offClick() {},
+            hideProgress() {}
+          },
+          HapticFeedback: {
+            impactOccurred() {},
+            notificationOccurred() {}
+          }
+        };
+        window.Telegram = { WebApp: webApp };
+      `
+    });
+  });
+
+  await page.goto('/miniapp#tgWebAppStartParam=dashboard');
+
+  const root = page.locator('.miniapp-shell-root').first();
+  await expect(root).toHaveAttribute('data-miniapp-mode', 'expanded');
+  await expect(root).toHaveAttribute('data-miniapp-platform', 'ios');
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.getComputedStyle(document.documentElement).getPropertyValue('--tg-content-safe-area-bottom').trim()
+      )
+    )
+    .toBe('24px');
+
+  await page.getByRole('button', { name: 'Enter fullscreen' }).click();
+  await expect(root).toHaveAttribute('data-miniapp-mode', 'fullscreen');
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.getComputedStyle(document.documentElement).getPropertyValue('--tg-viewport-stable-height').trim()
+      )
+    )
+    .toBe('844px');
+
+  await page.getByRole('button', { name: 'Exit fullscreen' }).click();
+  await expect(root).toHaveAttribute('data-miniapp-mode', 'expanded');
 });
 
 test('mini app exchanges Telegram init data for a Transferly session on launch', async ({ page }) => {
@@ -1517,6 +1636,98 @@ test('mini app exchanges Telegram init data for a Transferly session on launch',
   await expect.poll(() => page.evaluate(() => window.localStorage.getItem('transferly_api_token'))).toBe('telegram-user-token');
   await expect(page.getByText('Telegram session secured').last()).toBeVisible();
   await expect(page.getByRole('link', { name: /MU Mini User/ })).toBeVisible();
+});
+
+test('mini app keeps the workspace usable when Telegram launch requests are temporarily unavailable', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockTransferlyApi(page, {
+    seedTokens: false,
+    providerFailures: {
+      '/api/health/client': {
+        status: 503,
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Transferly health check is temporarily unavailable.'
+      },
+      '/api/bootstrap': {
+        status: 503,
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Transferly bootstrap is temporarily unavailable.'
+      },
+      '/api/auth/telegram-mini-app': {
+        status: 503,
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Telegram session exchange is temporarily unavailable.'
+      }
+    }
+  });
+
+  await page.route('https://telegram.org/js/telegram-web-app.js', async (route) => {
+    await route.fulfill({
+      contentType: 'application/javascript',
+      body: `
+        window.Telegram = {
+          WebApp: {
+            version: '7.0',
+            isVersionAtLeast() {
+              return true;
+            },
+            initData: 'query_id=telegram-admin&user=%7B%22id%22%3A9001%2C%22first_name%22%3A%22Admin%22%2C%22last_name%22%3A%22Owner%22%7D&auth_date=1770000000&hash=test-signature',
+            initDataUnsafe: {
+              start_param: 'dashboard',
+              user: {
+                id: 9001,
+                first_name: 'Admin',
+                last_name: 'Owner',
+                username: 'admin_owner'
+              }
+            },
+            themeParams: {},
+            ready() {},
+            expand() {},
+            setHeaderColor() {},
+            setBackgroundColor() {},
+            BackButton: {
+              show() {},
+              hide() {},
+              onClick() {},
+              offClick() {}
+            },
+            SettingsButton: {
+              show() {},
+              hide() {},
+              onClick() {},
+              offClick() {}
+            },
+            MainButton: {
+              setText() {},
+              enable() {},
+              show() {},
+              hide() {},
+              onClick() {},
+              offClick() {},
+              hideProgress() {}
+            },
+            HapticFeedback: {
+              impactOccurred() {},
+              notificationOccurred() {}
+            }
+          }
+        };
+      `
+    });
+  });
+
+  await page.goto('/miniapp#tgWebAppStartParam=dashboard');
+
+  await expect(page.getByRole('navigation', { name: 'Transferly navigation' })).toBeVisible({
+    timeout: 10000
+  });
+  await expect(page.getByText('Transferly is temporarily unavailable')).not.toBeVisible();
+  await expect(page.getByText('Unable to reach Transferly. Please check your connection.')).not.toBeVisible();
+  await expect(page.getByText('Guest preview mode')).not.toBeVisible();
+  await expect(page.getByText(/Telegram session needs a retry|Transferly connection needs a retry/)).toBeVisible();
 });
 
 test('mini app recovers Telegram auth when WebApp data arrives after app boot', async ({ page }) => {
@@ -1677,6 +1888,7 @@ test('mini app avoids unsupported Telegram methods on older clients', async ({ p
   await page.goto('/miniapp');
 
   await expect(page.getByText('Telegram session secured').last()).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole('button', { name: 'Enter fullscreen' })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
 

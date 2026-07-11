@@ -36,6 +36,7 @@ export function MiniAppState({
   requestId,
   actionLabel,
   onAction,
+  actionDisabled = false,
   compact = false
 }) {
   const config = stateTone[tone] || stateTone.loading;
@@ -75,9 +76,11 @@ export function MiniAppState({
           <button
             type="button"
             onClick={onAction}
-            className="inline-flex h-11 items-center gap-2 rounded-[8px] bg-[var(--tg-button-color,#2aabee)] px-5 text-sm font-black text-[var(--tg-button-text-color,#ffffff)] shadow-sm transition active:scale-[0.98]"
+            disabled={actionDisabled}
+            aria-busy={actionDisabled ? 'true' : undefined}
+            className="inline-flex h-11 items-center gap-2 rounded-[8px] bg-[var(--tg-button-color,#2aabee)] px-5 text-sm font-black text-[var(--tg-button-text-color,#ffffff)] shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 disabled:active:scale-100"
           >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            <RefreshCw className={`h-4 w-4 ${actionDisabled ? 'animate-spin' : ''}`} aria-hidden="true" />
             {actionLabel || 'Try again'}
           </button>
         )}

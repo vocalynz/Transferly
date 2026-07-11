@@ -37,6 +37,7 @@ const DEFAULT_SAFE_AREA = {
   bottom: 0,
   left: 0
 };
+export const TELEGRAM_FULLSCREEN_MIN_VERSION = '8.0';
 
 function getRoot() {
   if (typeof document === 'undefined') {
@@ -151,6 +152,19 @@ function safeTelegramCall(callback) {
   }
 }
 
+function readWindowDimension(key, fallback = 0) {
+  if (typeof window === 'undefined') {
+    return fallback;
+  }
+
+  const value = Number(window[key] || 0);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function getOrientation(width, height) {
+  return Number(width || 0) > Number(height || 0) ? 'landscape' : 'portrait';
+}
+
 export function getTelegramColorScheme(webApp = getTelegramWebApp()) {
   return webApp?.colorScheme || webApp?.color_scheme || 'light';
 }
@@ -162,27 +176,75 @@ export function getTelegramSafeArea(webApp = getTelegramWebApp()) {
   };
 }
 
+export function isTelegramFullscreenSupported(webApp = getTelegramWebApp()) {
+  return Boolean(
+    webApp &&
+    isTelegramVersionAtLeast(webApp, TELEGRAM_FULLSCREEN_MIN_VERSION) &&
+    typeof webApp.requestFullscreen === 'function' &&
+    typeof webApp.exitFullscreen === 'function'
+  );
+}
+
+export function isTelegramFullscreen(webApp = getTelegramWebApp()) {
+  return Boolean(webApp?.isFullscreen);
+}
+
+export function getMiniAppViewportState(webApp = getTelegramWebApp(), previous = {}) {
+  const width = Number(webApp?.viewportWidth || readWindowDimension('innerWidth', previous.width || 0) || 0);
+  const height = Number(webApp?.viewportHeight || readWindowDimension('innerHeight', previous.height || 0) || 0);
+  const stableHeight = Number(webApp?.viewportStableHeight || previous.stableHeight || height || 0);
+  const safeArea = getTelegramSafeArea(webApp);
+  const isExpanded = Boolean(webApp?.isExpanded);
+  const isFullscreen = isTelegramFullscreen(webApp);
+  const supportsFullscreen = isTelegramFullscreenSupported(webApp);
+
+  return {
+    mode: webApp ? (isFullscreen ? 'fullscreen' : isExpanded ? 'expanded' : 'compact') : 'browser',
+    width,
+    height,
+    stableHeight,
+    orientation: getOrientation(width, stableHeight || height),
+    platform: getTelegramPlatform(webApp),
+    version: getTelegramVersion(webApp),
+    safeArea: safeArea.safeArea,
+    contentSafeArea: safeArea.contentSafeArea,
+    isExpanded,
+    isFullscreen,
+    supportsFullscreen
+  };
+}
+
 export function applyTelegramViewportVars(webApp = getTelegramWebApp()) {
   const root = getRoot();
-  const safeArea = getTelegramSafeArea(webApp);
+  const viewport = getMiniAppViewportState(webApp);
 
   if (!root) {
-    return safeArea;
+    return {
+      safeArea: viewport.safeArea,
+      contentSafeArea: viewport.contentSafeArea,
+      viewport
+    };
   }
 
-  const viewportHeight = Number(webApp?.viewportHeight || (typeof window === 'undefined' ? 0 : window.innerHeight) || 0);
-  const viewportStableHeight = Number(webApp?.viewportStableHeight || viewportHeight || 0);
-  root.style.setProperty('--tg-viewport-height', viewportHeight ? `${viewportHeight}px` : '100vh');
-  root.style.setProperty('--tg-viewport-stable-height', viewportStableHeight ? `${viewportStableHeight}px` : '100vh');
+  root.style.setProperty('--tg-viewport-width', viewport.width ? `${viewport.width}px` : '100vw');
+  root.style.setProperty('--tg-viewport-height', viewport.height ? `${viewport.height}px` : '100dvh');
+  root.style.setProperty('--tg-viewport-stable-height', viewport.stableHeight ? `${viewport.stableHeight}px` : '100dvh');
+  root.dataset.miniappMode = viewport.mode;
+  root.dataset.miniappOrientation = viewport.orientation;
+  root.dataset.telegramPlatform = viewport.platform;
 
-  Object.entries(safeArea.safeArea).forEach(([key, value]) => {
+  Object.entries(viewport.safeArea).forEach(([key, value]) => {
     root.style.setProperty(`--tg-safe-area-${key}`, `${value}px`);
   });
-  Object.entries(safeArea.contentSafeArea).forEach(([key, value]) => {
+  Object.entries(viewport.contentSafeArea).forEach(([key, value]) => {
     root.style.setProperty(`--tg-content-safe-area-${key}`, `${value}px`);
   });
 
-  return safeArea;
+  return {
+    safeArea: viewport.safeArea,
+    contentSafeArea: viewport.contentSafeArea,
+    viewport
+  };
 }
 
 export function applyTelegramTheme(themeParams = {}) {
@@ -211,7 +273,7 @@ export function applyTelegramTheme(themeParams = {}) {
 export function initializeTelegramMiniApp() {
   const webApp = getTelegramWebApp();
   const theme = applyTelegramTheme(webApp?.themeParams);
-  const safeArea = applyTelegramViewportVars(webApp);
+  let viewportState = applyTelegramViewportVars(webApp);
 
   if (!webApp) {
     return {
@@ -223,8 +285,9 @@ export function initializeTelegramMiniApp() {
       platform: getTelegramPlatform(null),
       version: getTelegramVersion(null),
       colorScheme: getTelegramColorScheme(null),
-      safeArea: safeArea.safeArea,
-      contentSafeArea: safeArea.contentSafeArea,
+      safeArea: viewportState.safeArea,
+      contentSafeArea: viewportState.contentSafeArea,
+      viewport: viewportState.viewport,
       available: false
     };
   }
@@ -237,6 +300,8 @@ export function initializeTelegramMiniApp() {
     safeTelegramCall(() => webApp.setBackgroundColor?.(theme.bg_color));
   }
 
+  viewportState = applyTelegramViewportVars(webApp);
+
   return {
     webApp,
     theme,
@@ -246,10 +311,37 @@ export function initializeTelegramMiniApp() {
     platform: getTelegramPlatform(webApp),
     version: getTelegramVersion(webApp),
     colorScheme: getTelegramColorScheme(webApp),
-    safeArea: safeArea.safeArea,
-    contentSafeArea: safeArea.contentSafeArea,
+    safeArea: viewportState.safeArea,
+    contentSafeArea: viewportState.contentSafeArea,
+    viewport: viewportState.viewport,
     available: true
   };
+}
+
+export function requestTelegramFullscreen(webApp = getTelegramWebApp()) {
+  if (!isTelegramFullscreenSupported(webApp)) {
+    return { ok: false, reason: 'unsupported' };
+  }
+
+  try {
+    webApp.requestFullscreen();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: 'failed', error };
+  }
+}
+
+export function exitTelegramFullscreen(webApp = getTelegramWebApp()) {
+  if (!isTelegramFullscreenSupported(webApp)) {
+    return { ok: false, reason: 'unsupported' };
+  }
+
+  try {
+    webApp.exitFullscreen();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: 'failed', error };
+  }
 }
 
 export function configureTelegramMainButton(webApp, {

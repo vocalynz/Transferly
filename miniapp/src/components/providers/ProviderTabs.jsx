@@ -6,8 +6,8 @@ export default function ProviderTabs({ manifest, activeLane }) {
   const lanes = Array.isArray(manifest.lanes) ? manifest.lanes : [];
 
   return (
-    <nav className="overflow-x-auto rounded-[24px] border border-white/10 bg-[var(--tg-section-bg-color)] p-2" aria-label={`${manifest.displayName} workspace sections`}>
-      <div className="flex min-w-max gap-2">
+    <nav className="miniapp-provider-tabs overflow-x-auto rounded-[22px] border border-[var(--miniapp-border-color)] bg-[var(--miniapp-secondary-surface)] p-1.5" aria-label={`${manifest.displayName} workspace sections`}>
+      <div className="flex min-w-max gap-1.5">
         {lanes.map((lane) => {
           const active = lane.id === activeLane;
           return (
@@ -16,9 +16,10 @@ export default function ProviderTabs({ manifest, activeLane }) {
               to={getProviderWorkspaceRoute(manifest.slug, lane.id)}
               className={
                 active
-                  ? 'rounded-2xl border border-[var(--provider-accent-border)] bg-[var(--provider-accent-soft)] px-3 py-2 text-xs font-black text-[var(--tg-text-color)]'
-                  : 'rounded-2xl border border-transparent px-3 py-2 text-xs font-black text-[var(--tg-subtitle-text-color)] transition hover:border-white/10 hover:bg-white/[0.045] hover:text-[var(--tg-text-color)]'
+                  ? 'miniapp-provider-tab inline-flex min-h-[42px] items-center rounded-2xl border border-[var(--provider-accent-border)] bg-[var(--provider-accent-soft)] px-3 py-2 text-xs font-black text-[var(--miniapp-text-primary)]'
+                  : 'miniapp-provider-tab inline-flex min-h-[42px] items-center rounded-2xl border border-transparent px-3 py-2 text-xs font-black text-[var(--miniapp-text-secondary)] transition hover:border-[var(--miniapp-border-color)] hover:bg-[var(--miniapp-nav-hover-bg)] hover:text-[var(--miniapp-text-primary)]'
               }
+              aria-current={active ? 'page' : undefined}
             >
               {lane.shortLabel || lane.label}
             </Link>

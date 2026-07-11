@@ -4618,6 +4618,16 @@ describe('API integration flows', () => {
     const duplicateBody = duplicateResponse.json();
     assert.equal(duplicateBody.duplicate, true);
 
+    const unsignedDuplicateResponse = await injectRequest(app, {
+      method: 'POST',
+      url: '/webhooks/paypal',
+      headers: jsonHeaders(firstPayload),
+      body: firstPayload
+    });
+
+    assert.equal(unsignedDuplicateResponse.status, 400);
+    assert.equal(unsignedDuplicateResponse.json().code, 'VALIDATION_ERROR');
+
     const webhookEvent = await webhookEventRepository.findByEventId('WH-EVENT-1');
     assert.ok(webhookEvent);
     assert.equal(webhookEvent.status, 'PROCESSED');

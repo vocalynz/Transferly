@@ -62,4 +62,10 @@
   - `npm run build --prefix miniapp`
   - `npm run test:e2e:list --prefix miniapp`
   - `npm run test:e2e --prefix miniapp`
+- Release gate checks:
+  - `npm run check:production`
+  - `npm run verify:staging`
+  - `npm run check:miniapp:bundle`
+  - `npm run scan:secrets`
+  - `npm run verify:release`
 - If a check cannot run, state the exact missing prerequisite.

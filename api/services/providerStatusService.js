@@ -57,9 +57,27 @@ function summarizeNextActions(readiness = {}, health = {}) {
   return [...new Set([...readinessActions, ...healthActions].filter(Boolean))].slice(0, 5);
 }
 
-function buildPreflightChecks(status, operation, operationStatus, allowed) {
+function collectPreflightBlockingReasons(status, operationSupported) {
   const missingEnvironment = status.warnings.some((warning) => warning.includes('Missing provider environment variables'));
-  const providerUnavailable = ['critical', 'degraded'].includes(status.health_status);
+  const providerUnavailable = status.health_status === 'critical';
+  const reasons = [];
+
+  if (!operationSupported) {
+    reasons.push('Provider operation is not available for submission.');
+  }
+  if (missingEnvironment) {
+    reasons.push('Provider configuration is incomplete.');
+  }
+  if (providerUnavailable) {
+    reasons.push('Provider health is critical.');
+  }
+
+  return reasons;
+}
+
+function buildPreflightChecks(status, operation, operationStatus, operationSupported) {
+  const missingEnvironment = status.warnings.some((warning) => warning.includes('Missing provider environment variables'));
+  const providerUnavailable = status.health_status === 'critical';
   const isPayout = operation === 'payouts';
   const requiresWebhookFreshness = ['invoices', 'payouts', 'activity'].includes(operation);
 
@@ -82,7 +100,7 @@ function buildPreflightChecks(status, operation, operationStatus, allowed) {
       message: 'Transferly validates user or admin authorization before executing provider actions.'
     },
     wallet_balance: {
-      passed: !isPayout || allowed,
+      passed: !isPayout || operationSupported,
       status: isPayout ? 'checked-before-submission' : 'not-required',
       message: isPayout
         ? 'Payout submission must pass balance and ledger checks before money movement.'
@@ -126,9 +144,9 @@ function buildPreflightChecks(status, operation, operationStatus, allowed) {
         : 'Provider health does not currently block this action.'
     },
     operation_support: {
-      passed: allowed,
+      passed: operationSupported,
       status: operationStatus.status || 'setup',
-      message: allowed
+      message: operationSupported
         ? 'Transferly has enabled this provider operation.'
         : 'Transferly keeps this provider operation gated until the setup contract is satisfied.'
     }
@@ -188,14 +206,18 @@ async function preflightProviderAction(provider, operation) {
 
   try {
     providerCapabilityService.assertProviderOperation(provider, operation);
+    const blockingReasons = collectPreflightBlockingReasons(status, true);
+    const allowed = blockingReasons.length === 0;
+
     return {
-      allowed: true,
+      allowed,
       provider: status.provider,
       operation,
       label: operationStatus.label,
       status: operationStatus.status,
-      reason: null,
-      code: null,
+      reason: allowed ? null : blockingReasons[0],
+      code: allowed ? null : 'PROVIDER_PREFLIGHT_BLOCKED',
+      blocking_reasons: blockingReasons,
       supported_providers: [],
       warnings: status.warnings,
       next_actions: status.next_actions.slice(0, 3),
@@ -208,6 +230,8 @@ async function preflightProviderAction(provider, operation) {
       throw error;
     }
 
+    const blockingReasons = collectPreflightBlockingReasons(status, false);
+
     return {
       allowed: false,
       provider: status.provider,
@@ -216,6 +240,7 @@ async function preflightProviderAction(provider, operation) {
       status: error.details?.status || operationStatus.status,
       reason: error.message,
       code: error.code,
+      blocking_reasons: blockingReasons,
       supported_providers: error.details?.supported_providers || [],
       warnings: status.warnings,
       next_actions: status.next_actions.slice(0, 3),

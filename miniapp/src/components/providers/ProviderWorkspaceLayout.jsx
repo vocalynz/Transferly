@@ -8,7 +8,7 @@ import ProviderReadinessPanel from './ProviderReadinessPanel';
 import ProviderSettingsPanel from './ProviderSettingsPanel';
 import ProviderTabs from './ProviderTabs';
 
-function Notice({ error, warnings = [], loading }) {
+function Notice({ error, warnings = [], loading, snapshot }) {
   if (loading) {
     return (
       <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-4 text-sm font-bold leading-6 text-[var(--tg-subtitle-text-color)]">
@@ -18,10 +18,28 @@ function Notice({ error, warnings = [], loading }) {
   }
 
   if (error) {
+    const details = [
+      snapshot?.errorStatus ? `Status ${snapshot.errorStatus}` : '',
+      snapshot?.errorCode || '',
+      snapshot?.errorRequestId ? `Request ${snapshot.errorRequestId}` : '',
+      snapshot?.retryAfter ? `Retry after ${snapshot.retryAfter}s` : ''
+    ].filter(Boolean);
+
     return (
       <div className="flex items-start gap-3 rounded-[22px] border border-red-400/30 bg-red-500/10 p-4">
         <AlertTriangle className="mt-0.5 shrink-0 text-red-200" size={18} />
-        <p className="text-sm font-bold leading-6 text-[var(--tg-text-color)]">{error}</p>
+        <div className="min-w-0">
+          <p className="text-sm font-bold leading-6 text-[var(--tg-text-color)]">{error}</p>
+          {details.length ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {details.map((detail) => (
+                <span key={detail} className="rounded-full border border-red-200/20 bg-red-200/10 px-2.5 py-1 text-[11px] font-black uppercase tracking-[0.08em] text-red-50">
+                  {detail}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -114,6 +132,7 @@ export default function ProviderWorkspaceLayout({
         loading={loading}
         error={unsupportedLane ? `${manifest.displayName} does not support the ${requestedLane} lane in Transferly yet.` : error}
         warnings={warnings}
+        snapshot={snapshot}
       />
       <ProviderMetricCards dashboard={workspaceDashboard} snapshot={snapshot} />
 

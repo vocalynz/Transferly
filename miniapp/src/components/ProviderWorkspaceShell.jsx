@@ -382,7 +382,7 @@ export default function ProviderWorkspaceShell({
       <ProviderBrandPanel manifest={manifest} />
 
       {lanes.length ? (
-        <nav className="flex gap-2 overflow-x-auto rounded-[24px] border border-white/10 bg-[var(--tg-secondary-bg-color)] p-2" aria-label={`${manifest.displayName} lanes`}>
+        <nav className="miniapp-provider-tabs flex gap-1.5 overflow-x-auto rounded-[22px] border border-[var(--miniapp-border-color)] bg-[var(--miniapp-secondary-surface)] p-1.5" aria-label={`${manifest.displayName} lanes`}>
           {lanes.map((lane) => {
             const isActive = lane.id === activeLane;
 
@@ -390,10 +390,10 @@ export default function ProviderWorkspaceShell({
               <Link
                 key={lane.id}
                 to={getProviderWorkspaceRoute(manifest.slug, lane.id)}
-                className={`min-h-[42px] shrink-0 rounded-2xl px-4 py-2 text-center text-xs font-black transition ${
+                className={`miniapp-provider-tab min-h-[42px] shrink-0 rounded-2xl px-3.5 py-2 text-center text-xs font-black transition ${
                   isActive
-                    ? 'bg-[var(--provider-accent-soft)] text-[var(--tg-text-color)] ring-1 ring-[var(--provider-accent-border)]'
-                    : 'text-[var(--tg-subtitle-text-color)] hover:bg-white/[0.045] hover:text-[var(--tg-text-color)]'
+                    ? 'bg-[var(--provider-accent-soft)] text-[var(--miniapp-text-primary)] ring-1 ring-[var(--provider-accent-border)]'
+                    : 'text-[var(--miniapp-text-secondary)] hover:bg-[var(--miniapp-nav-hover-bg)] hover:text-[var(--miniapp-text-primary)]'
                 }`}
                 aria-current={isActive ? 'page' : undefined}
               >

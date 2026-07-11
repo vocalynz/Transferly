@@ -61,6 +61,7 @@ const botApps = ecosystemAppNames('bot/ecosystem.config.js');
 const providerContract = loadProviderContract();
 const providerWorkspaces = providerContract?.listProviderWorkspaces?.() || [];
 const expectedProviders = ['paypal', 'stripe', 'wise', 'paystack', 'flutterwave', 'crypto'];
+const allowedProviderStatuses = ['live', 'preview', 'setup', 'unsupported', 'disabled', 'needs-env', 'needs-webhook', 'sandbox-ready'];
 
 addCheck('api ecosystem config exists', fileExists('api/ecosystem.config.js'));
 addCheck('bot ecosystem config exists', fileExists('bot/ecosystem.config.js'));
@@ -106,6 +107,32 @@ addCheck('bot test script exists', hasScript(botPackage, 'test'));
 addCheck('workspace verify script exists', hasScript(rootPackage, 'verify'));
 addCheck('workspace production check script exists', hasScript(rootPackage, 'check:production'));
 addCheck('workspace release verification script exists', hasScript(rootPackage, 'verify:release'));
+addCheck('workspace staging verification script exists', hasScript(rootPackage, 'verify:staging'));
+addCheck('workspace Mini App bundle budget script exists', hasScript(rootPackage, 'check:miniapp:bundle'));
+addCheck('workspace secret scan script exists', hasScript(rootPackage, 'scan:secrets'));
+addCheck('staging verification script exists', fileExists('scripts/verify-staging.js'));
+addCheck('Mini App bundle budget script exists', fileExists('scripts/check-miniapp-bundle-budget.js'));
+addCheck('secret scan script exists', fileExists('scripts/scan-secrets.js'));
+addCheck(
+  'release verification includes production readiness',
+  rootPackage.scripts?.['verify:release']?.includes('npm run check:production'),
+  'verify:release should keep the production readiness gate.'
+);
+addCheck(
+  'release verification includes staging readiness',
+  rootPackage.scripts?.['verify:release']?.includes('npm run verify:staging'),
+  'verify:release should keep staging configuration checks visible.'
+);
+addCheck(
+  'release verification includes Mini App bundle budget',
+  rootPackage.scripts?.['verify:release']?.includes('npm run check:miniapp:bundle'),
+  'verify:release should fail when production bundles drift beyond budget.'
+);
+addCheck(
+  'release verification includes secret scan',
+  rootPackage.scripts?.['verify:release']?.includes('npm run scan:secrets'),
+  'verify:release should scan for high-confidence committed secrets.'
+);
 addCheck('api client health route exists', readText('api/start/kernel.js').includes('/api/health/client'));
 addCheck('miniapp client health helper exists', readText('miniapp/src/lib/api.js').includes('getClientHealth'));
 addCheck('miniapp runtime diagnostics exist', readText('miniapp/src/context/MiniAppRuntimeContext.jsx').includes('diagnostics'));
@@ -132,6 +159,15 @@ addCheck(
     workspace.lanes.every((lane) => String(lane.miniAppSection || '').startsWith(`services/${workspace.slug}/`))
   )),
   'Every provider lane should deep link into /miniapp/services/:slug/:lane'
+);
+addCheck(
+  'provider workspace statuses use explicit release labels',
+  providerWorkspaces.every((workspace) => (
+    allowedProviderStatuses.includes(workspace.status) &&
+    Array.isArray(workspace.lanes) &&
+    workspace.lanes.every((lane) => allowedProviderStatuses.includes(lane.status))
+  )),
+  `Allowed statuses: ${allowedProviderStatuses.join(', ')}`
 );
 addCheck(
   'provider workspace live lanes expose an action or route',

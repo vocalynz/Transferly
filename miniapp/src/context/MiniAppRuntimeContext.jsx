@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppContext } from './AppContext';
 import { useTelegramMiniApp } from './TelegramMiniAppContext';
 
@@ -59,11 +59,14 @@ function describeRuntimeStatus({
     };
   }
 
-  if (bootstrapSource === 'cache') {
+  if (bootstrapSource === 'cache' || bootstrapSource === 'fallback') {
+    const usingCache = bootstrapSource === 'cache';
     return {
       status: 'degraded',
-      label: 'Workspace running from saved data',
-      detail: 'Transferly is showing saved workspace basics while it reconnects.'
+      label: usingCache ? 'Workspace running from saved data' : 'Workspace running with defaults',
+      detail: usingCache
+        ? 'Transferly is showing saved workspace basics while it reconnects.'
+        : 'Transferly is showing the workspace shell while it reconnects.'
     };
   }
 
@@ -105,6 +108,8 @@ export function MiniAppRuntimeProvider({ children }) {
   const telegram = useTelegramMiniApp();
   const { refresh: refreshTelegramRuntime } = telegram;
   const [online, setOnline] = useState(readOnlineState);
+  const [retrying, setRetrying] = useState(false);
+  const retryingRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -122,9 +127,21 @@ export function MiniAppRuntimeProvider({ children }) {
   }, []);
 
   const retry = useCallback(async () => {
-    refreshTelegramRuntime?.();
-    await refreshClientHealth?.();
-    return retryInitialization?.();
+    if (retryingRef.current) {
+      return null;
+    }
+
+    retryingRef.current = true;
+    setRetrying(true);
+
+    try {
+      refreshTelegramRuntime?.();
+      await refreshClientHealth?.();
+      return await retryInitialization?.();
+    } finally {
+      retryingRef.current = false;
+      setRetrying(false);
+    }
   }, [refreshClientHealth, refreshTelegramRuntime, retryInitialization]);
 
   const value = useMemo(() => {
@@ -180,6 +197,7 @@ export function MiniAppRuntimeProvider({ children }) {
       safeArea: telegram.safeArea,
       contentSafeArea: telegram.contentSafeArea,
       viewport: telegram.viewport,
+      retrying,
       retry
     };
   }, [
@@ -194,6 +212,7 @@ export function MiniAppRuntimeProvider({ children }) {
     loading,
     online,
     retry,
+    retrying,
     telegramAuthState,
     telegram.available,
     telegram.contentSafeArea,

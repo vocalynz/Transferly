@@ -1,17 +1,24 @@
 const assert = require('node:assert/strict');
-const test = require('node:test');
+const { before, test } = require('node:test');
 
+process.env.SQLITE_DATABASE_PATH = process.env.SQLITE_DATABASE_PATH || './data/provider-capability-test.sqlite';
 process.env.PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID || 'paypal-client-id';
 process.env.PAYPAL_CLIENT_SECRET = process.env.PAYPAL_CLIENT_SECRET || 'paypal-client-secret';
 process.env.PAYPAL_WEBHOOK_ID = process.env.PAYPAL_WEBHOOK_ID || 'paypal-webhook-id';
 process.env.REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
 process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || 'sk_test_transferly';
+process.env.STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || 'whsec_provider_capability_test';
 process.env.CRYPTO_COMMERCE_API_KEY = process.env.CRYPTO_COMMERCE_API_KEY || 'crypto-commerce-key';
 
 const { providerCapabilityService } = require('../services/providerCapabilityService');
 const { providerReadinessService } = require('../services/providerReadinessService');
 const { providerStatusService } = require('../services/providerStatusService');
 const { AppError } = require('../utils/errors');
+const { migrate } = require('../db/migrate');
+
+before(async () => {
+  await migrate();
+});
 
 test('providerCapabilityService lists provider capabilities without exposing secrets', () => {
   const providers = providerCapabilityService.listProviderCapabilities();
@@ -21,6 +28,9 @@ test('providerCapabilityService lists provider capabilities without exposing sec
   assert.ok(providers.every((provider) => Array.isArray(provider.lanes)));
   assert.equal(providers.find((provider) => provider.slug === 'paypal').operations.invoices.implemented, true);
   assert.equal(providers.find((provider) => provider.slug === 'stripe').operations.balance.implemented, true);
+  assert.equal(providers.find((provider) => provider.slug === 'stripe').operations.balance.label, 'Live');
+  assert.equal(providers.find((provider) => provider.slug === 'wise').operations.invoices.actionable, false);
+  assert.match(providers.find((provider) => provider.slug === 'wise').operations.invoices.reason, /does not support/);
 
   const serialized = JSON.stringify(providers);
   assert.equal(serialized.includes('paypal-client-secret'), false);
@@ -125,6 +135,7 @@ test('providerStatusService summarizes status and preflights provider actions sa
   assert.equal(allowed.provider, 'stripe');
   assert.equal(allowed.operation, 'balance');
   assert.equal(allowed.code, null);
+  assert.deepEqual(allowed.blocking_reasons, []);
   assert.equal(allowed.checks.idempotency_key.required, false);
   assert.equal(allowed.checks.operation_support.passed, true);
   assert.equal(allowed.setup.idempotency_key_required, false);
@@ -134,6 +145,7 @@ test('providerStatusService summarizes status and preflights provider actions sa
   assert.equal(blocked.allowed, false);
   assert.equal(blocked.code, 'PROVIDER_OPERATION_NOT_AVAILABLE');
   assert.equal(blocked.status, 'setup');
+  assert.ok(blocked.blocking_reasons.includes('Provider operation is not available for submission.'));
   assert.deepEqual(blocked.supported_providers, ['paypal', 'stripe']);
   assert.equal(blocked.checks.operation_support.passed, false);
   assert.equal(blocked.checks.operation_support.status, 'setup');

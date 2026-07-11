@@ -61,6 +61,14 @@ function verifySignature({ hash, dataCheckString, botToken }) {
 }
 
 function verifyAuthDate(authDate, expiresInSeconds, nowSeconds = Math.floor(Date.now() / 1000)) {
+  if (!Number.isInteger(expiresInSeconds) || expiresInSeconds <= 0) {
+    throw new AppError(
+      503,
+      'TELEGRAM_INIT_DATA_EXPIRY_INVALID',
+      'Telegram Mini App authentication expiry is not configured safely.'
+    );
+  }
+
   if (!Number.isInteger(authDate) || authDate <= 0) {
     throw new AppError(401, 'TELEGRAM_AUTH_DATE_INVALID', 'Telegram init data auth date is invalid.');
   }

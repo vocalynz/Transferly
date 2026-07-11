@@ -3689,7 +3689,8 @@ function ProfileSection({ telegram, profile, user }) {
   const [activeTab, setActiveTab] = useState('Personal info');
   const referralCode = profile?.referral_code || 'Not assigned';
   const telegramName = [telegram.user?.first_name, telegram.user?.last_name].filter(Boolean).join(' ');
-  const displayName = telegramName || profile?.name || user?.name || 'Guest preview';
+  const telegramLaunchDetected = Boolean(telegram.available || telegram.initData);
+  const displayName = telegramName || profile?.name || user?.name || (telegramLaunchDetected ? 'Telegram user' : 'Guest preview');
   const initials = displayName
     .split(/\s+/)
     .filter(Boolean)
@@ -4126,12 +4127,13 @@ function TelegramLaunchNotice({ telegramAuthState }) {
 
 function SessionHealthStrip({ telegram, telegramAuthState, loading, user, profile }) {
   const points = Number(profile?.points || 0).toLocaleString();
+  const telegramLaunchDetected = Boolean(telegram.available || telegram.initData);
   const sessionLabel = (() => {
     if (telegramAuthState === 'failed') {
-      return 'Verification failed';
+      return 'Retry needed';
     }
 
-    if (telegramAuthState === 'authenticating' || (telegram.available && loading)) {
+    if (telegramAuthState === 'authenticating' || (telegramLaunchDetected && loading)) {
       return 'Checking';
     }
 
@@ -4139,8 +4141,8 @@ function SessionHealthStrip({ telegram, telegramAuthState, loading, user, profil
       return 'Verified';
     }
 
-    if (telegram.available && !user?.id) {
-      return 'Link required';
+    if (telegramLaunchDetected && !user?.id) {
+      return 'Telegram pending';
     }
 
     return 'Preview mode';
@@ -4148,10 +4150,10 @@ function SessionHealthStrip({ telegram, telegramAuthState, loading, user, profil
 
   const sessionDetail = (() => {
     if (telegramAuthState === 'failed') {
-      return 'Relaunch from the bot';
+      return 'Use Retry to reconnect';
     }
 
-    if (telegramAuthState === 'authenticating' || (telegram.available && loading)) {
+    if (telegramAuthState === 'authenticating' || (telegramLaunchDetected && loading)) {
       return 'Validating launch data';
     }
 
@@ -4159,8 +4161,8 @@ function SessionHealthStrip({ telegram, telegramAuthState, loading, user, profil
       return 'Account session active';
     }
 
-    if (telegram.available) {
-      return 'Attach wallet session';
+    if (telegramLaunchDetected) {
+      return 'Session data detected';
     }
 
     return 'Browser controls limited';
@@ -4168,10 +4170,10 @@ function SessionHealthStrip({ telegram, telegramAuthState, loading, user, profil
 
   const items = [
     {
-      label: telegram.available ? 'Telegram launch' : 'Browser launch',
-      detail: telegram.available ? 'WebApp detected' : 'Open from Telegram',
+      label: telegramLaunchDetected ? 'Telegram launch' : 'Browser launch',
+      detail: telegramLaunchDetected ? 'WebApp detected' : 'Open from Telegram',
       icon: Bot,
-      tone: telegram.available ? 'success' : 'warn'
+      tone: telegramLaunchDetected ? 'success' : 'warn'
     },
     {
       label: sessionLabel,
@@ -4284,7 +4286,14 @@ export default function MiniAppPage() {
   const meta = activeService
     ? { title: activeService.title, subtitle: 'Service details' }
     : sectionMeta[activeSection];
-  const showTelegramLaunchNotice = !loading && !user?.id && telegramAuthState !== 'authenticating';
+  const telegramLaunchDetected = Boolean(telegram.available || telegram.initData);
+  const hasVerifiedUser = Boolean(user?.id);
+  const authRetryVisible = telegramLaunchDetected && telegramAuthState === 'failed';
+  const showTelegramLaunchNotice = !loading &&
+    !hasVerifiedUser &&
+    telegramAuthState !== 'authenticating' &&
+    !authRetryVisible &&
+    (!telegramLaunchDetected || ['pending', 'unavailable'].includes(telegramAuthState));
 
   useEffect(() => {
     if (activeSection !== 'home' || !telegram.startParam) {

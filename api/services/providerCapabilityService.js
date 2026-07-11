@@ -52,6 +52,39 @@ const OPERATION_LABELS = Object.freeze({
   activity: 'provider activity'
 });
 
+const OPERATION_STATUS_DETAILS = Object.freeze({
+  live: Object.freeze({
+    label: 'Live',
+    actionable: true,
+    reason: 'Transferly has enabled this operation for production use.'
+  }),
+  sandbox: Object.freeze({
+    label: 'Sandbox-ready',
+    actionable: true,
+    reason: 'Transferly can run this operation in a sandbox or test environment.'
+  }),
+  preview: Object.freeze({
+    label: 'Preview',
+    actionable: false,
+    reason: 'Transferly shows this operation for planning, but submission is not enabled.'
+  }),
+  setup: Object.freeze({
+    label: 'Needs setup',
+    actionable: false,
+    reason: 'Provider configuration, permissions, or webhook setup must be completed before use.'
+  }),
+  disabled: Object.freeze({
+    label: 'Disabled',
+    actionable: false,
+    reason: 'This operation is intentionally disabled for this provider.'
+  }),
+  unsupported: Object.freeze({
+    label: 'Unsupported',
+    actionable: false,
+    reason: 'Transferly does not support this operation for this provider.'
+  })
+});
+
 function normalizeProviderKey(provider) {
   return String(provider || '').trim().toLowerCase();
 }
@@ -82,15 +115,31 @@ function readInvoiceFeatures(provider) {
   }
 }
 
+function describeOperationSupport(status) {
+  return OPERATION_STATUS_DETAILS[status] || {
+    label: 'Unknown',
+    actionable: false,
+    reason: 'Transferly has not published an operation status for this provider.'
+  };
+}
+
 function presentOperationSupport(provider) {
   return Object.fromEntries(
-    Object.entries(OPERATION_SUPPORT).map(([operation, support]) => [
-      operation,
-      {
-        status: support[provider] || 'unsupported',
-        implemented: isProviderOperationImplemented(support[provider])
-      }
-    ])
+    Object.entries(OPERATION_SUPPORT).map(([operation, support]) => {
+      const status = support[provider] || 'unsupported';
+      const detail = describeOperationSupport(status);
+
+      return [
+        operation,
+        {
+          status,
+          implemented: isProviderOperationImplemented(status),
+          label: detail.label,
+          actionable: detail.actionable,
+          reason: detail.reason
+        }
+      ];
+    })
   );
 }
 

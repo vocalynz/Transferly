@@ -1,6 +1,12 @@
 const { db } = require('../db');
 const { profileRepository } = require('./profileRepository');
 const { walletRepository } = require('./walletRepository');
+const {
+  getRolePermissions,
+  isAdminRole,
+  isOwnerRole,
+  normalizeRole
+} = require('../utils/roles');
 
 function mapUser(row, wallet) {
   if (!row) {
@@ -8,6 +14,10 @@ function mapUser(row, wallet) {
   }
 
   const profile = row.profile || null;
+  const role = normalizeRole(profile?.role, {
+    isAdmin: profile?.is_admin ?? profile?.isAdmin
+  });
+  const isAdmin = isAdminRole(role);
 
   return {
     id: row.id,
@@ -22,7 +32,12 @@ function mapUser(row, wallet) {
     points: profile?.points ?? 0,
     referral_count: profile?.referral_count ?? profile?.referralCount ?? 0,
     referral_code: profile?.referral_code ?? profile?.referralCode ?? null,
-    is_admin: profile?.is_admin ?? profile?.isAdmin ?? false,
+    role,
+    permissions: getRolePermissions(role),
+    isAdmin,
+    is_admin: isAdmin,
+    isOwner: isOwnerRole(role),
+    is_owner: isOwnerRole(role),
     receipt_count: row.receipt_count ?? 0,
     profile,
     wallet
@@ -81,6 +96,7 @@ async function findAll(client = db) {
         u.*,
         p.name AS profile_name,
         p.is_admin AS profile_is_admin,
+        p.role AS profile_role,
         p.points AS profile_points,
         p.referral_code AS profile_referral_code,
         p.referred_by_user_id AS profile_referred_by_user_id,
@@ -102,6 +118,7 @@ async function findAll(client = db) {
         u.updated_at,
         p.name,
         p.is_admin,
+        p.role,
         p.points,
         p.referral_code,
         p.referred_by_user_id,
@@ -124,6 +141,7 @@ async function findAll(client = db) {
             ? {
                 userId: row.id,
                 name: row.profile_name,
+                role: row.profile_role,
                 isAdmin: Boolean(row.profile_is_admin),
                 is_admin: Boolean(row.profile_is_admin),
                 points: row.profile_points,

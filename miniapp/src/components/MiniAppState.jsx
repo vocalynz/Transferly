@@ -1,10 +1,21 @@
 import React from 'react';
-import { AlertCircle, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  LockKeyhole,
+  PlugZap,
+  RefreshCw,
+  ServerCrash,
+  ShieldAlert,
+  TimerReset,
+  WifiOff
+} from 'lucide-react';
 
 const stateTone = {
   loading: {
     icon: Loader2,
-    iconClassName: 'animate-spin text-[var(--tg-button-color)]',
+    iconClassName: 'motion-safe:animate-spin text-[var(--tg-button-color)]',
     title: 'Loading workspace',
     description: 'Preparing your wallet command center.'
   },
@@ -25,8 +36,52 @@ const stateTone = {
     iconClassName: 'text-red-500',
     title: 'Unable to load this view',
     description: 'Try again or return to another section.'
+  },
+  offline: {
+    icon: WifiOff,
+    iconClassName: 'text-amber-500',
+    title: 'You appear offline',
+    description: 'Transferly will reconnect when your network is available again.'
+  },
+  unavailable: {
+    icon: ServerCrash,
+    iconClassName: 'text-amber-500',
+    title: 'Transferly is temporarily unavailable',
+    description: 'The service is not reachable right now. Retry when the connection recovers.'
+  },
+  'rate-limited': {
+    icon: TimerReset,
+    iconClassName: 'text-amber-500',
+    title: 'Too many requests',
+    description: 'Wait a moment before retrying this action.'
+  },
+  forbidden: {
+    icon: ShieldAlert,
+    iconClassName: 'text-red-500',
+    title: 'Access restricted',
+    description: 'This workspace requires additional Transferly permissions.'
+  },
+  auth: {
+    icon: LockKeyhole,
+    iconClassName: 'text-[var(--tg-button-color)]',
+    title: 'Secure session required',
+    description: 'Open Transferly from Telegram again or retry session verification.'
+  },
+  provider: {
+    icon: PlugZap,
+    iconClassName: 'text-amber-500',
+    title: 'Provider workspace unavailable',
+    description: 'This provider lane is not ready for live actions yet.'
+  },
+  config: {
+    icon: ShieldAlert,
+    iconClassName: 'text-red-500',
+    title: 'Configuration required',
+    description: 'Transferly needs a production setting before this view can run safely.'
   }
 };
+
+const alertTones = new Set(['error', 'offline', 'unavailable', 'rate-limited', 'forbidden', 'auth', 'provider', 'config']);
 
 export function MiniAppState({
   tone = 'loading',
@@ -34,6 +89,7 @@ export function MiniAppState({
   description,
   secondaryDetail,
   requestId,
+  retryAfter,
   actionLabel,
   onAction,
   actionDisabled = false,
@@ -41,6 +97,7 @@ export function MiniAppState({
 }) {
   const config = stateTone[tone] || stateTone.loading;
   const Icon = config.icon;
+  const isAlert = alertTones.has(tone);
 
   return (
     <main
@@ -48,8 +105,9 @@ export function MiniAppState({
     >
       <section
         className="flex max-w-sm flex-col items-center gap-4 rounded-[8px] border border-[var(--miniapp-border-color,rgba(245,248,255,0.12))] bg-[var(--tg-section-bg-color,#15263a)] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.22)]"
-        role={tone === 'error' ? 'alert' : 'status'}
-        aria-live="polite"
+        role={isAlert ? 'alert' : 'status'}
+        aria-live={isAlert ? 'assertive' : 'polite'}
+        aria-label={title || config.title}
       >
         <div className="flex h-12 w-12 items-center justify-center rounded-[8px] border border-[var(--miniapp-border-color,rgba(245,248,255,0.12))] bg-[var(--tg-secondary-bg-color,#111f32)] shadow-sm">
           <Icon className={`h-6 w-6 ${config.iconClassName}`} aria-hidden="true" />
@@ -71,6 +129,11 @@ export function MiniAppState({
               Request ID: {requestId}
             </p>
           )}
+          {retryAfter ? (
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--tg-hint-color,#64748b)]">
+              Retry after: {retryAfter}s
+            </p>
+          ) : null}
         </div>
         {onAction && (
           <button
@@ -78,9 +141,10 @@ export function MiniAppState({
             onClick={onAction}
             disabled={actionDisabled}
             aria-busy={actionDisabled ? 'true' : undefined}
-            className="inline-flex h-11 items-center gap-2 rounded-[8px] bg-[var(--tg-button-color,#2aabee)] px-5 text-sm font-black text-[var(--tg-button-text-color,#ffffff)] shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 disabled:active:scale-100"
+            aria-label={actionLabel || 'Try again'}
+            className="miniapp-pressable miniapp-touch-target inline-flex items-center gap-2 rounded-[8px] bg-[var(--tg-button-color,#2aabee)] px-5 text-sm font-black text-[var(--tg-button-text-color,#ffffff)] shadow-sm motion-safe:transition disabled:cursor-not-allowed disabled:opacity-70 disabled:active:scale-100"
           >
-            <RefreshCw className={`h-4 w-4 ${actionDisabled ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <RefreshCw className={`h-4 w-4 ${actionDisabled ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
             {actionLabel || 'Try again'}
           </button>
         )}

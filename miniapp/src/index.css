@@ -221,9 +221,22 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+[role='button']:focus-visible,
+[tabindex]:not([tabindex='-1']):focus-visible {
   outline: 2px solid var(--miniapp-focus-ring);
   outline-offset: 3px;
+}
+
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.miniapp-touch-target {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
 }
 
 .miniapp-shell-root {
@@ -383,17 +396,16 @@ textarea:focus-visible {
 }
 
 .miniapp-provider-tabs {
+  contain: layout paint;
+  overflow-y: hidden;
   scrollbar-width: none;
   scroll-padding-inline: 0.5rem;
+  scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
 }
 
 .miniapp-provider-tabs::-webkit-scrollbar {
   display: none;
-}
-
-.miniapp-provider-tabs > * {
-  scroll-snap-type: x proximity;
 }
 
 .miniapp-provider-tab {
@@ -476,9 +488,15 @@ textarea:focus-visible {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+    animation-delay: 0ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .miniapp-pressable {
+    will-change: auto;
   }
 }
 

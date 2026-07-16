@@ -39,7 +39,9 @@ function MiniAppRuntimeNotice({ runtime }) {
             onClick={runtime.retry}
             disabled={runtime.retrying}
             aria-busy={runtime.retrying ? 'true' : undefined}
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--tg-button-color)] px-4 py-2 text-xs font-black text-[var(--tg-button-text-color)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 disabled:active:scale-100"
+            aria-disabled={runtime.retrying ? 'true' : undefined}
+            aria-label={retryLabel}
+            className="miniapp-pressable miniapp-touch-target inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--tg-button-color)] px-4 py-2 text-xs font-black text-[var(--tg-button-text-color)] motion-safe:transition disabled:opacity-70"
           >
             {retryLabel}
           </button>

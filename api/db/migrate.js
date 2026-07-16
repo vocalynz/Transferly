@@ -55,6 +55,22 @@ async function ensurePlatformConfigColumns() {
   await ensureColumn('platform_config', 'payout_manual_review_cents', 'INTEGER NOT NULL DEFAULT 0');
 }
 
+async function ensureProfileRoleColumn() {
+  await ensureColumn('profiles', 'role', "TEXT NOT NULL DEFAULT 'USER'");
+  await db.exec(`
+    UPDATE profiles
+    SET role = CASE
+      WHEN upper(role) IN ('OWNER', 'ADMIN', 'SUPPORT', 'USER') THEN upper(role)
+      WHEN is_admin = 1 THEN 'ADMIN'
+      ELSE 'USER'
+    END
+  `);
+  await db.exec(`
+    UPDATE profiles
+    SET is_admin = CASE WHEN upper(role) IN ('OWNER', 'ADMIN') THEN 1 ELSE 0 END
+  `);
+}
+
 async function verifyRequiredTables() {
   const placeholders = REQUIRED_TABLES.map(() => '?').join(', ');
   const rows = await db.all(
@@ -76,6 +92,7 @@ async function migrate() {
   await db.exec(loadSchemaSql());
   await ensureInvoiceColumns();
   await ensurePlatformConfigColumns();
+  await ensureProfileRoleColumn();
   await verifyRequiredTables();
 }
 

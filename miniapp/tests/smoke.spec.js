@@ -951,6 +951,23 @@ test('mini app command center renders with mocked account data', async ({ page }
   await expect(page.getByRole('link', { name: /Support AI Reply/i }).first()).toBeVisible();
 });
 
+test('mini app command search filters actions and navigates', async ({ page }) => {
+  await primeMiniAppUi(page);
+  await mockTransferlyApi(page);
+  await page.goto('/miniapp');
+
+  await page.getByRole('button', { name: 'Open Transferly command search' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Search Transferly' });
+  await expect(dialog).toBeVisible();
+
+  await page.getByRole('searchbox', { name: 'Search Transferly actions' }).fill('vault');
+  await expect(page.getByRole('button', { name: 'Open Receipt vault' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Open Receipt vault' }).click();
+  await expect(page).toHaveURL(/\/miniapp\/vault$/);
+  await expect(dialog).toBeHidden();
+});
+
 test('mini app checks client health without blocking workspace startup', async ({ page }) => {
   const apiPaths = [];
 

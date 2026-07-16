@@ -108,10 +108,13 @@ function getFlashProvider(receipt) {
 
 function MiniProgress({ step }) {
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 gap-2" role="list" aria-label="Receipt creation progress">
       {steps.map((label, index) => (
         <div
           key={label}
+          role="listitem"
+          aria-current={index === step ? 'step' : undefined}
+          aria-label={`${label} step${index === step ? ', current' : index < step ? ', completed' : ''}`}
           className={`rounded-full px-3 py-2 text-center text-[10px] font-black uppercase tracking-[0.14em] ${
             index <= step
               ? 'bg-[var(--tg-button-color)] text-[var(--tg-button-text-color)]'
@@ -130,7 +133,9 @@ function ServiceCard({ service, active, onSelect }) {
     <button
       type="button"
       onClick={onSelect}
-      className={`min-h-[116px] rounded-[24px] p-4 text-left shadow-sm transition active:scale-[0.99] ${
+      aria-pressed={active ? 'true' : 'false'}
+      aria-label={`Select ${service.title}`}
+      className={`miniapp-pressable miniapp-touch-target min-h-[116px] rounded-[24px] p-4 text-left shadow-sm motion-safe:transition ${
         active
           ? 'bg-[var(--tg-button-color)] text-[var(--tg-button-text-color)]'
           : 'bg-[var(--tg-section-bg-color)] text-[var(--tg-text-color)]'
@@ -143,7 +148,7 @@ function ServiceCard({ service, active, onSelect }) {
         >
           {service.mark}
         </div>
-        {active ? <CheckCircle2 size={18} /> : <ArrowRight size={17} className="text-[var(--tg-hint-color)]" />}
+        {active ? <CheckCircle2 size={18} aria-hidden="true" /> : <ArrowRight size={17} className="text-[var(--tg-hint-color)]" aria-hidden="true" />}
       </div>
       <h3 className="mt-4 text-base font-black tracking-[-0.02em]">{service.title}</h3>
       <p className={`mt-1 line-clamp-2 text-xs leading-5 ${active ? 'text-white/[0.78]' : 'text-[var(--tg-subtitle-text-color)]'}`}>
@@ -241,7 +246,7 @@ function FlashMailHistorySummary({ receipts }) {
           );
         }) : (
           <div className="rounded-[24px] bg-[var(--tg-secondary-bg-color)] p-6 text-center">
-            <Mail className="mx-auto text-[var(--tg-hint-color)]" size={34} />
+            <Mail className="mx-auto text-[var(--tg-hint-color)]" size={34} aria-hidden="true" />
             <p className="mt-3 text-sm font-black text-[var(--tg-text-color)]">No flash mails yet.</p>
           </div>
         )}
@@ -262,13 +267,14 @@ function QualityScore({ checks }) {
           <p className="mt-2 text-3xl font-black tracking-[-0.05em] text-[var(--tg-text-color)]">{score}%</p>
         </div>
         <div className="flex h-16 w-16 items-center justify-center rounded-[24px] bg-[var(--tg-button-color)] text-[var(--tg-button-text-color)]">
-          <Sparkles size={26} />
+          <Sparkles size={26} aria-hidden="true" />
         </div>
       </div>
       <div className="mt-4 space-y-2">
         {checks.map((check) => (
           <div key={check.label} className="flex items-center gap-2 text-xs font-bold text-[var(--tg-subtitle-text-color)]">
-            <CheckCircle2 size={15} className={check.done ? 'text-[var(--tg-button-color)]' : 'text-[var(--tg-hint-color)]'} />
+            <CheckCircle2 size={15} className={check.done ? 'text-[var(--tg-button-color)]' : 'text-[var(--tg-hint-color)]'} aria-hidden="true" />
+            <span className="sr-only">{check.done ? 'Complete: ' : 'Incomplete: '}</span>
             {check.label}
           </div>
         ))}
@@ -598,13 +604,15 @@ export default function MiniAppReceiptStudio() {
                 key={key}
                 type="button"
                 onClick={() => setMode(key)}
-                className={`flex h-14 items-center justify-center gap-2 rounded-[18px] text-sm font-black transition active:scale-[0.99] ${
+                aria-pressed={mode === key ? 'true' : 'false'}
+                aria-label={`Show ${label} receipt services`}
+                className={`miniapp-pressable miniapp-touch-target flex h-14 items-center justify-center gap-2 rounded-[18px] text-sm font-black motion-safe:transition ${
                   mode === key
                     ? 'bg-[var(--tg-button-color)] text-[var(--tg-button-text-color)]'
                     : 'text-[var(--tg-hint-color)]'
                 }`}
               >
-                <Icon size={18} />
+                <Icon size={18} aria-hidden="true" />
                 {label}
               </button>
             ))}
@@ -631,7 +639,7 @@ export default function MiniAppReceiptStudio() {
                 <p className="text-xs font-black uppercase tracking-[0.18em] text-[var(--tg-hint-color)]">Required details</p>
                 <h3 className="mt-2 text-2xl font-black tracking-[-0.04em] text-[var(--tg-text-color)]">{selectedService.title}</h3>
               </div>
-              <FileText size={24} className="text-[var(--tg-button-color)]" />
+              <FileText size={24} className="text-[var(--tg-button-color)]" aria-hidden="true" />
             </div>
 
             {mode === 'bank' ? (
@@ -726,7 +734,7 @@ export default function MiniAppReceiptStudio() {
             <section className="rounded-[26px] bg-[var(--tg-section-bg-color)] p-5 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-[20px] bg-[var(--tg-button-color)] text-[var(--tg-button-text-color)]">
-                  {generatedReceipt ? <BadgeCheck size={23} /> : <WalletCards size={23} />}
+                  {generatedReceipt ? <BadgeCheck size={23} aria-hidden="true" /> : <WalletCards size={23} aria-hidden="true" />}
                 </div>
                 <div>
                   <p className="text-xs font-black uppercase tracking-[0.16em] text-[var(--tg-hint-color)]">
@@ -749,12 +757,12 @@ export default function MiniAppReceiptStudio() {
               ) : null}
               {generatedReceipt ? (
                 <div className="mt-4 grid gap-2">
-                  <Link to="/miniapp/vault" className="flex items-center justify-center gap-2 rounded-[18px] bg-[var(--tg-button-color)] px-4 py-3 text-sm font-black text-[var(--tg-button-text-color)]">
+                  <Link to="/miniapp/vault" aria-label="Open receipt vault" className="miniapp-pressable miniapp-touch-target flex items-center justify-center gap-2 rounded-[18px] bg-[var(--tg-button-color)] px-4 py-3 text-sm font-black text-[var(--tg-button-text-color)] motion-safe:transition">
                     Open vault
-                    <ArrowRight size={16} />
+                    <ArrowRight size={16} aria-hidden="true" />
                   </Link>
-                  <button type="button" onClick={createAnother} className="flex items-center justify-center gap-2 rounded-[18px] bg-[var(--tg-secondary-bg-color)] px-4 py-3 text-sm font-black text-[var(--tg-text-color)]">
-                    <RefreshCw size={16} />
+                  <button type="button" onClick={createAnother} aria-label="Create another receipt" className="miniapp-pressable miniapp-touch-target flex items-center justify-center gap-2 rounded-[18px] bg-[var(--tg-secondary-bg-color)] px-4 py-3 text-sm font-black text-[var(--tg-text-color)] motion-safe:transition">
+                    <RefreshCw size={16} aria-hidden="true" />
                     Create another
                   </button>
                 </div>
@@ -769,9 +777,10 @@ export default function MiniAppReceiptStudio() {
           <button
             type="button"
             onClick={() => setStep((current) => Math.max(0, current - 1))}
-            className="flex items-center justify-center gap-2 rounded-[20px] bg-[var(--tg-section-bg-color)] px-5 py-3 text-sm font-black text-[var(--tg-text-color)] shadow-sm"
+            aria-label="Go back to previous receipt step"
+            className="miniapp-pressable miniapp-touch-target flex items-center justify-center gap-2 rounded-[20px] bg-[var(--tg-section-bg-color)] px-5 py-3 text-sm font-black text-[var(--tg-text-color)] shadow-sm motion-safe:transition"
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={16} aria-hidden="true" />
             Back
           </button>
         ) : null}
@@ -780,15 +789,17 @@ export default function MiniAppReceiptStudio() {
             type="button"
             onClick={goForward}
             disabled={generating}
-            className="flex flex-1 items-center justify-center gap-2 rounded-[20px] bg-[var(--tg-button-color)] px-5 py-3 text-sm font-black text-[var(--tg-button-text-color)] shadow-sm disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+            aria-label={step < 2 ? 'Continue receipt setup' : 'Generate receipt'}
+            aria-busy={generating ? 'true' : 'false'}
+            className="miniapp-pressable miniapp-touch-target flex flex-1 items-center justify-center gap-2 rounded-[20px] bg-[var(--tg-button-color)] px-5 py-3 text-sm font-black text-[var(--tg-button-text-color)] shadow-sm motion-safe:transition disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
           >
             {step < 2 ? 'Continue' : generating ? 'Generating' : 'Generate receipt'}
-            {step < 2 ? <ArrowRight size={16} /> : <Zap size={16} />}
+            {step < 2 ? <ArrowRight size={16} aria-hidden="true" /> : <Zap size={16} aria-hidden="true" />}
           </button>
         ) : null}
-        <Link to="/dashboard/generate" className="flex items-center justify-center gap-2 rounded-[20px] bg-[var(--tg-section-bg-color)] px-5 py-3 text-sm font-black text-[var(--tg-text-color)] shadow-sm">
+        <Link to="/dashboard/generate" aria-label="Open advanced web receipt generator" className="miniapp-pressable miniapp-touch-target flex items-center justify-center gap-2 rounded-[20px] bg-[var(--tg-section-bg-color)] px-5 py-3 text-sm font-black text-[var(--tg-text-color)] shadow-sm motion-safe:transition">
           Advanced web generator
-          <ArrowRight size={16} />
+          <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
     </div>

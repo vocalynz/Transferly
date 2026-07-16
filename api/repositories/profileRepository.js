@@ -1,17 +1,30 @@
 const { db } = require('../db');
 const { randomUUID } = require('node:crypto');
+const {
+  getRolePermissions,
+  isAdminRole,
+  isOwnerRole,
+  normalizeRole
+} = require('../utils/roles');
 
 function mapProfile(row) {
   if (!row) {
     return null;
   }
 
+  const role = normalizeRole(row.role, { isAdmin: Boolean(row.is_admin) });
+  const isAdmin = isAdminRole(role);
+
   return {
     id: row.user_id,
     userId: row.user_id,
     name: row.name,
-    isAdmin: Boolean(row.is_admin),
-    is_admin: Boolean(row.is_admin),
+    role,
+    permissions: getRolePermissions(role),
+    isAdmin,
+    is_admin: isAdmin,
+    isOwner: isOwnerRole(role),
+    is_owner: isOwnerRole(role),
     points: row.points,
     referralCode: row.referral_code,
     referral_code: row.referral_code,
@@ -48,16 +61,21 @@ async function upsert(data, client = db) {
   const now = new Date().toISOString();
   const existing = await findByUserId(data.userId, client);
   const referralCode = data.referralCode || existing?.referralCode || createReferralCode(data.userId);
+  const role = normalizeRole(data.role ?? existing?.role, {
+    isAdmin: data.isAdmin ?? existing?.isAdmin
+  });
+  const isAdmin = isAdminRole(role);
 
   await client.run(
     `
       INSERT INTO profiles (
-        user_id, name, is_admin, points, referral_code, referred_by_user_id, referral_count,
+        user_id, name, is_admin, role, points, referral_code, referred_by_user_id, referral_count,
         telegram_chat_id, telegram_username, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET
         name = excluded.name,
         is_admin = excluded.is_admin,
+        role = excluded.role,
         points = excluded.points,
         referral_code = excluded.referral_code,
         referred_by_user_id = excluded.referred_by_user_id,
@@ -69,7 +87,8 @@ async function upsert(data, client = db) {
     [
       data.userId,
       data.name,
-      data.isAdmin ? 1 : 0,
+      isAdmin ? 1 : 0,
+      role,
       data.points ?? existing?.points ?? 0,
       referralCode,
       data.referredByUserId || existing?.referredByUserId || null,
@@ -95,6 +114,7 @@ async function updateByUserId(userId, updates, client = db) {
       userId,
       name: updates.name ?? existing.name,
       isAdmin: updates.isAdmin ?? existing.isAdmin,
+      role: updates.role ?? existing.role,
       points: updates.points ?? existing.points,
       referralCode: updates.referralCode ?? existing.referralCode,
       referredByUserId: updates.referredByUserId ?? existing.referredByUserId,

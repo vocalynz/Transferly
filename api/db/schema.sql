@@ -202,6 +202,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   user_id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   is_admin INTEGER NOT NULL DEFAULT 0,
+  role TEXT NOT NULL DEFAULT 'USER',
   points INTEGER NOT NULL DEFAULT 0,
   referral_code TEXT NOT NULL UNIQUE,
   referred_by_user_id TEXT,

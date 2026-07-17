@@ -2,11 +2,12 @@ const { ZodError } = require('zod');
 
 const { AppError, isAppError } = require('../utils/errors');
 const { logger } = require('../utils/logger');
+const { sanitizeRequestUrl } = require('../utils/sanitizeRequestUrl');
 
 function notFoundHandler(request, response) {
   response.status(404).json({
     code: 'NOT_FOUND',
-    message: `Route ${request.method} ${request.originalUrl} not found.`,
+    message: `Route ${request.method} ${sanitizeRequestUrl(request.originalUrl)} not found.`,
     requestId: request.id
   });
 }
@@ -36,7 +37,7 @@ function errorHandler(error, request, response, _next) {
     {
       err: error,
       requestId: request.id,
-      route: request.originalUrl
+      route: sanitizeRequestUrl(request.originalUrl)
     },
     'Unhandled request error'
   );

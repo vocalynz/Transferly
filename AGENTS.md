@@ -28,6 +28,7 @@
 ## Project Codex Toolkit
 - Use project-local skills in `.codex/skills/` for reusable workflows that are not Transferly-specific, including research synthesis, maintainability review, JSON repair, API rate-limit handling, correlated debugging, regression planning, release readiness, browser research, tool management, and Codex environment validation.
 - Use `.codex/templates/` for concise feature, bug, API, frontend, backend, migration, test, deployment, PR, release, incident, and technical documentation artifacts.
+- Use `.codex/references/development-workflows.md` when choosing a workflow for repository analysis, implementation, debugging, refactoring, testing, browser validation, security review, release readiness, or production debugging.
 - Use `.codex/scripts/validate-codex-setup.mjs` after changing Codex configuration, skills, templates, scripts, references, or plugin documentation.
 - Use `.codex/scripts/validate-json.mjs` for JSON configs, manifests, package files, payload examples, and structured data before hand-editing repairs.
 - Follow `.codex/references/browser-privacy.md` for browser-assisted research and testing; prefer isolated browser sessions and never store passwords, tokens, cookies, private browser state, or personal data.

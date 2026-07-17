@@ -11,9 +11,17 @@
 
 - `github@openai-curated`: repository, issue, pull request, and CI workflows.
 - `build-web-apps@openai-curated`: frontend app building and browser validation workflows.
-- `picsart@openai-curated`: image-generation and media workflows when visual assets are useful.
+- `build-web-data-visualization@openai-curated`: chart, dashboard, and data-visualization workflows when the project needs interactive data views.
 - `openai-developers@openai-curated`: OpenAI API, Agents SDK, and ChatGPT app development workflows.
 - `codex-security@openai-curated`: security scanning, threat modeling, finding triage, and hardening workflows.
+- `superpowers@openai-curated`: general productivity helpers exposed by the official curated plugin bundle.
+
+## Disabled Or Intentionally Skipped Plugins
+
+- `picsart@openai-curated`: installed but disabled. Prefer project-native assets, existing SVG/icon systems, or the built-in image generation workflow unless a task explicitly needs Picsart-specific editing.
+- Sentry, Datadog, PostHog, Linear, Slack, Gmail, and calendar plugins require account-specific authorization or project-specific operational decisions.
+- Stripe, Supabase, Vercel, Netlify, and Render plugins can be useful when the project adopts those services or needs live account operations.
+- Install account-bound plugins only when the user requests the integration and confirms the relevant workspace/account.
 
 ## Browser Capabilities
 
@@ -21,8 +29,8 @@ The global Codex config includes Playwright MCP with `--isolated`. This provides
 
 No separate credential-bearing Chrome extension was installed from the plugin marketplace. Use isolated Playwright MCP by default and follow `browser-privacy.md`.
 
-## Not Installed By Default
+## Maintenance
 
-- Sentry, Datadog, PostHog, Linear, Slack, Gmail, and calendar plugins require account-specific authorization or project-specific operational decisions.
-- Stripe, Supabase, Vercel, Netlify, and Render plugins can be useful when the project adopts those services or needs live account operations.
-- Install account-bound plugins only when the user requests the integration and confirms the relevant workspace/account.
+- Run `codex plugin list` after plugin changes and update this file if enabled or disabled plugin state changes.
+- Run `node .codex/scripts/validate-codex-setup.mjs` after changing local skills, templates, references, scripts, or plugin documentation.
+- Do not document tools as available until the command, plugin, or MCP server is verified locally.

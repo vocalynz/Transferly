@@ -10,6 +10,7 @@ const { authenticateRequest } = require('../middleware/authenticateRequest');
 const { errorHandler, notFoundHandler } = require('../middleware/errorHandler');
 const { registerRoutes } = require('../routes');
 const { logger } = require('../utils/logger');
+const { sanitizeRequestUrl } = require('../utils/sanitizeRequestUrl');
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -147,7 +148,7 @@ function requestLogger(request, response, next) {
       {
         requestId: request.id,
         method: request.method,
-        path: request.originalUrl,
+        path: sanitizeRequestUrl(request.originalUrl),
         statusCode: response.statusCode,
         durationMs: Math.round(durationMs)
       },

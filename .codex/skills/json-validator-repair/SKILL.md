@@ -7,6 +7,20 @@ description: "Use when validating, diagnosing, or repairing JSON files, manifest
 
 Use this skill to safely validate and repair malformed JSON.
 
+## Inputs
+
+- JSON file, payload, manifest, package file, or schema to validate.
+- Parser or command failure output, if available.
+- Any semantic constraints that must not change.
+
+## Safe Defaults
+
+- Read the failing context before editing.
+- Repair only syntax or duplicate-key issues needed for valid parsing.
+- Preserve key order and values unless the user asks for semantic changes.
+- Do not print secrets discovered inside JSON files.
+- If the JSON is generated or vendored, recommend fixing the source generator instead of hand-editing.
+
 ## Workflow
 
 1. Preserve the original file before editing by reading the exact failure context.
@@ -15,6 +29,7 @@ Use this skill to safely validate and repair malformed JSON.
 4. Repair the smallest malformed region only.
 5. Re-run validation and any schema or package-manager checks relevant to the file.
 6. Explain the repaired syntax and confirm no unrelated keys changed.
+7. If validation still fails because of schema semantics, report that separately from JSON syntax validity.
 
 ## Duplicate Keys
 

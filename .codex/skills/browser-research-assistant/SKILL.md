@@ -7,6 +7,12 @@ description: "Use when browser-assisted research, webpage inspection, public doc
 
 Use isolated browser tools for public research and local app inspection.
 
+## Inputs
+
+- Research question, URL, local route, or UI behavior to inspect.
+- Source preference, such as official docs, local app, or public website.
+- Privacy constraints, auth requirements, and whether screenshots are needed.
+
 ## Safe Defaults
 
 - Prefer Playwright MCP with an isolated profile.
@@ -21,6 +27,7 @@ Use isolated browser tools for public research and local app inspection.
 3. Extract facts, page state, console errors, network failures, or DOM details.
 4. Cross-check important claims against authoritative sources.
 5. Convert findings into engineering action items.
+6. If a page, login, network request, or browser session fails, report the failure and use the next authoritative source rather than guessing.
 
 ## Output
 
@@ -28,3 +35,4 @@ Use isolated browser tools for public research and local app inspection.
 - Findings separated from assumptions.
 - Browser/tooling limitations.
 - Recommended next action.
+- Failed or blocked inspection steps.

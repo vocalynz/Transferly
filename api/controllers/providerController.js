@@ -342,8 +342,7 @@ async function createProviderPayoutController(request, response) {
 
     const result = await dispatchPayoutProcessing(
       payout.payout_id,
-      `process-${provider}-payout`,
-      `process-${provider}-payout:${payout.payout_id}`
+      `process-${provider}-payout`
     );
     response.status(201).json(withProviderContractMeta(result, request, buildMutationMeta(request, provider)));
     return;
@@ -368,8 +367,7 @@ async function createProviderPayoutController(request, response) {
 
   const result = await dispatchPayoutProcessing(
     payout.payout_id,
-    'process-payout',
-    `process-payout:${payout.payout_id}`
+    'process-payout'
   );
   response.status(201).json(withProviderContractMeta(result, request, buildMutationMeta(request, provider)));
 }

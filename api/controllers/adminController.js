@@ -1,6 +1,7 @@
 const { dispatchPaymentReconciliation, dispatchPayoutProcessing } = require('../jobs/dispatchers');
 const {
   adminAdjustUserPointsSchema,
+  adminReconcileUserPointsSchema,
   adminConfigUpdateSchema,
   adminFaqCreateSchema,
   adminFaqParamsSchema,
@@ -85,8 +86,7 @@ async function approvePayoutController(request, response) {
       : await paypalPayoutService.approvePayout(request.params.id, request.adminActorId);
   const result = await dispatchPayoutProcessing(
     approval.payout_id,
-    'process-approved-payout',
-    `process-approved-payout:${approval.payout_id}`
+    'process-approved-payout'
   );
   response.json(result);
 }
@@ -495,10 +495,29 @@ async function adjustAdminUserPointsController(request, response) {
     targetUserId: params.id,
     delta: body.delta,
     reason: body.reason,
-    adminActorId: request.adminActorId
+    adminActorId: request.adminActorId,
+    idempotencyKey: request.idempotencyKey
   });
 
   response.json({ user: presentAdminUser(user) });
+}
+
+async function getAdminUserPointReconciliationController(request, response) {
+  const params = adminUserIdParamsSchema.parse(request.params || {});
+  const reconciliation = await slipcraftUserService.getPointReconciliation(params.id);
+  response.json({ reconciliation });
+}
+
+async function reconcileAdminUserPointsController(request, response) {
+  const params = adminUserIdParamsSchema.parse(request.params || {});
+  const body = adminReconcileUserPointsSchema.parse(request.body || {});
+  const reconciliation = await slipcraftUserService.reconcilePointProjection({
+    targetUserId: params.id,
+    reason: body.reason,
+    adminActorId: request.adminActorId,
+    idempotencyKey: request.idempotencyKey
+  });
+  response.json({ reconciliation });
 }
 
 async function updateAdminConfigController(request, response) {
@@ -696,8 +715,10 @@ module.exports = {
   getPaymentProviderInvoiceFeaturesController,
   getPaymentProviderBalanceController,
   getPaymentProviderController,
+  getAdminUserPointReconciliationController,
   listDeadLetterJobsController,
   recoverDeadLetterJobController,
+  reconcileAdminUserPointsController,
   listPaymentProviderInvoiceFeaturesController,
   listPaymentProvidersController,
   listStripeConnectedAccountsController,

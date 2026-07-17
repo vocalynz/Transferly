@@ -22,8 +22,14 @@ const adminUserIdParamsSchema = z.object({
 });
 
 const adminAdjustUserPointsSchema = z.object({
-  delta: z.coerce.number().int().min(-1000000).max(1000000),
-  reason: z.string().trim().max(1000).optional()
+  delta: z.coerce.number().int().min(-1000000).max(1000000).refine((value) => value !== 0, {
+    message: 'Point adjustment must be non-zero.'
+  }),
+  reason: z.string().trim().min(3).max(1000)
+});
+
+const adminReconcileUserPointsSchema = z.object({
+  reason: z.string().trim().min(3).max(1000)
 });
 
 const listAdminPayoutsQuerySchema = z.object({
@@ -288,6 +294,7 @@ const adminInvoiceReminderUpdateSchema = z.object({
 
 module.exports = {
   adminAdjustUserPointsSchema,
+  adminReconcileUserPointsSchema,
   adminConfigUpdateSchema,
   adminFaqCreateSchema,
   adminFaqParamsSchema,

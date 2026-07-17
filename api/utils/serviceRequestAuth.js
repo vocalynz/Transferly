@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 
+const { stableStringify } = require('./canonicalJson');
 const { AppError } = require('./errors');
 
 const SIGNATURE_HEADER = 'x-api-signature';
@@ -7,21 +8,6 @@ const TIMESTAMP_HEADER = 'x-api-timestamp';
 const DEFAULT_MAX_AGE_MS = 5 * 60 * 1000;
 const MAX_REPLAY_CACHE_SIZE = 5000;
 const replayCache = new Map();
-
-function stableStringify(value) {
-  if (value === null || typeof value !== 'object') {
-    return JSON.stringify(value);
-  }
-
-  if (Array.isArray(value)) {
-    const items = value.map((item) => (item === undefined ? 'null' : stableStringify(item)));
-    return `[${items.join(',')}]`;
-  }
-
-  const keys = Object.keys(value).filter((key) => value[key] !== undefined).sort();
-  const entries = keys.map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`);
-  return `{${entries.join(',')}}`;
-}
 
 function normalizeBody(body, method = 'GET') {
   const normalizedMethod = String(method || 'GET').toUpperCase();

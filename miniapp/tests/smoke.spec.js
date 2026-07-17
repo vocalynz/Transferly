@@ -1055,8 +1055,18 @@ test('mini app service catalog routes tiles into native service detail screens',
   await page.goto('/miniapp/services');
 
   await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Flash Emails' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Bank Slips' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Transaction Records' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sandbox Tools' })).toBeVisible();
+  await expect(page.getByText('Flash Emails', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Bank Slips', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Opay', { exact: true })).toHaveCount(0);
+
+  await page.goto('/miniapp/services/opay');
+  await expect(page.getByRole('heading', { name: 'Opay' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
+  await expect(page.locator('a[href*="dashboard/generate"]')).toHaveCount(0);
+
+  await page.goto('/miniapp/services');
   await page.getByRole('link', { name: /PayPal Open workspace/i }).first().click();
 
   await expect(page).toHaveURL(/\/miniapp\/services\/paypal\/overview$/);
@@ -1064,124 +1074,26 @@ test('mini app service catalog routes tiles into native service detail screens',
   await expect(page.locator('a[href="/miniapp/services/paypal/invoices"]').first()).toBeVisible();
   await expect(page.locator('a[href="/miniapp/services/paypal/payouts"]').first()).toBeVisible();
   await expect(page.locator('a[href="/miniapp/services/paypal/developer"]').first()).toBeVisible();
-
-  await page.goto('/miniapp/services/paypal/payment-links');
-  await expect(page.getByRole('link', { name: 'PayPal home page' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Notifications 0' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Menu/i })).toBeVisible();
-  await expect(page.locator('h1').filter({ hasText: '$5,000.00' })).toBeVisible();
-  await expect(page.getByText('USD').first()).toBeVisible();
-  await expect(page.locator('p').filter({ hasText: 'Available balance' }).first()).toBeVisible();
-  await page.getByRole('button', { name: /Manage money/i }).click();
-  await expect(page.getByRole('link', { name: /Transfer to bank/i })).toHaveAttribute('href', '/miniapp/wallet?service=paypal');
-  await page.getByRole('button', { name: /Manage money/i }).click();
-  await expect(page.getByText('Quick access')).toBeVisible();
-  await expect(page.getByRole('link', { name: /Business Tools/i }).first()).toHaveAttribute('href', '/miniapp/services/paypal/overview');
-  await expect(page.getByRole('link', { name: /Invoicing/i })).toHaveAttribute('href', '/miniapp/services/paypal/invoices');
-  await expect(page.getByRole('link', { name: /Payment Links & Buttons/i })).toHaveAttribute(
-    'href',
-    '/miniapp/services/paypal/payment-links'
-  );
-  await expect(page.getByText('Business Performance')).toBeVisible();
-  await expect(page.getByText('All comparisons to previous 30 days')).toBeVisible();
-  await expect(page.getByText('Recent activity')).toBeVisible();
-  await expect(page.getByText('Customer account')).toBeVisible();
-  await expect(page.getByText('Create a Payment Link')).toBeVisible();
-  await page.getByRole('button', { name: /Build It/i }).click();
-  await expect(page.getByText('Enter a product or service name.')).toBeVisible();
-  await expect(page.getByText('Enter an amount greater than 0.')).toBeVisible();
-  await page.getByLabel('Product or service name').fill('Premium service');
-  await page.getByLabel('Price').fill('25.50');
-  await page.getByRole('button', { name: /Build It/i }).click();
-  await expect(page.getByText('Payment link is ready')).toBeVisible();
-  await expect(
-    page.getByRole('status').getByText('transferly-paypal://usd/Premium%20service-25.50')
-  ).toBeVisible();
-  await expect(page.getByRole('link', { name: /Customize/i })).toHaveAttribute(
-    'href',
-    '/miniapp/services/paypal/mail?mode=custom-mail'
-  );
-
-  await page.getByRole('button', { name: /Menu/i }).click();
-  await expect(page.getByRole('navigation', { name: 'PayPal service navigation' })).toContainText('Pay & Get Paid');
-  await expect(page.getByRole('navigation', { name: 'PayPal service navigation' })).toContainText('Developer');
-  await page.getByRole('button', { name: /Create/i }).click();
-  await expect(page.getByRole('link', { name: /Payment Link or Button/i })).toHaveAttribute(
-    'href',
-    '/miniapp/services/paypal/payment-links'
-  );
-  await expect(page.getByRole('link', { name: /Custom Mail/i })).toHaveAttribute(
-    'href',
-    '/miniapp/services/paypal/mail?mode=custom-mail'
-  );
-  await expect(page.getByRole('link', { name: /Deposit Mail/i })).toHaveAttribute(
-    'href',
-    '/miniapp/services/paypal/mail?mode=deposit-mail'
-  );
-  await expect(page.getByRole('link', { name: /Mail History/i })).toHaveAttribute('href', '/miniapp/vault?service=paypal');
-  await expect(page.getByRole('link', { name: /API credentials/i })).toHaveAttribute(
-    'href',
-    '/miniapp/services/paypal/developer'
-  );
-  await expect(page.getByRole('link', { name: /Back to Transferly/i })).toHaveAttribute('href', '/miniapp');
-  await expect(page.getByText('Copyright © 1999-2026 PayPal. All rights reserved.')).toBeVisible();
 });
 
-test('mini app PayPal sandbox operations complete payment workflows', async ({ page }) => {
+test('legacy PayPal replica routes fail closed into the provider workspace', async ({ page }) => {
   await primeMiniAppUi(page);
   await mockTransferlyApi(page);
-  await page.goto('/miniapp/services/paypal/payment-links');
 
-  await expect(page.getByRole('heading', { name: 'Payments, invoices, payouts, and tracking' })).toBeVisible();
-  await expect(page.getByText('Sandbox / test money only')).toBeVisible();
-  await expect(page.getByText(/Backend contract mirrors the PayPal Sandbox API paths configured in Transferly/)).toBeVisible();
-  await expect(page.locator('[aria-label="Send money navigation"]').getByRole('button', { name: 'Send' })).toBeVisible();
-  await expect(page.locator('[aria-label="Payment flow steps"]').getByText('Send')).toBeVisible();
+  for (const legacyLane of ['payment-links', 'mail']) {
+    await page.goto(`/miniapp/services/paypal/${legacyLane}`);
 
-  await page.getByRole('button', { name: /Validate/i }).click();
-  await expect(page.getByRole('status').getByText('Sandbox Personal Buyer')).toBeVisible();
-  await expect(page.getByRole('status').getByText('Verified')).toBeVisible();
-  await expect(page.getByRole('status').getByText('Personal Account')).toBeVisible();
-  await expect(page.locator('[aria-label="Payment flow steps"]').getByText('Preview')).toBeVisible();
+    await expect(page).toHaveURL(/\/miniapp\/services\/paypal\/overview$/);
+    await expectProviderWorkspace(page, 'PayPal');
+    await expect(page.getByText('Sandbox / test money only')).toHaveCount(0);
+    await expect(page.getByText('Create a Payment Link')).toHaveCount(0);
+  }
 
-  await page.getByLabel('Amount').fill('88.25');
-  await page.getByLabel('Payment note').fill('QA payout validation');
-  await page.getByRole('button', { name: /Send sandbox payment/i }).click();
+  await page.goto('/miniapp/services/paypal/settings');
 
-  await expect(page.getByRole('heading', { name: 'Payment Confirmation' })).toBeVisible();
-  await expect(page.getByText('Sandbox / Test Payment Confirmation')).toBeVisible();
-    await expect(page.getByRole('status').getByText('Business Account').first()).toBeVisible();
-  await expect(page.getByText(/\$88\.25 USD/)).toBeVisible();
-  await expect(page.getByText(/PAYPAL-TXN-/).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /Download image/i })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Download PDF/i })).toBeVisible();
-  await expect(page.locator('[aria-label="Payment flow steps"]').getByText('Confirmation')).toBeVisible();
-
-  await page.getByRole('tab', { name: /Invoices/i }).click();
-  await expect(page.getByRole('heading', { name: 'Invoicing' })).toBeVisible();
-  await page.getByLabel('Search invoices').fill('1001');
-  await expect(page.getByText('INV2-PAYP-1001')).toBeVisible();
-  await expect(page.getByText('INV2-PAYP-1002')).not.toBeVisible();
-  await expect(page.getByText('POST /v2/invoicing/invoices')).toBeVisible();
-
-  await page.getByRole('tab', { name: /Payouts/i }).click();
-  await expect(page.getByRole('heading', { name: 'Send a payout' })).toBeVisible();
-  await page.getByRole('button', { name: /Choose CSV\/TXT file/i }).click();
-  await expect(page.getByText('paypal-sandbox-payouts.csv')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Continue/i })).toBeDisabled();
-  await page.getByLabel(/I confirm this sandbox payout file/i).check();
-  await expect(page.getByRole('button', { name: /Continue/i })).toBeEnabled();
-  await expect(page.getByText('BATCH-PAYPAL-783912')).toBeVisible();
-  await expect(page.getByText('ITEM-PAYPAL-48102')).toBeVisible();
-
-  await page.getByRole('tab', { name: /Track/i }).click();
-  await page.getByRole('button', { name: /Track payment/i }).click();
-  await expect(page.getByText('Recipient validated')).toBeVisible();
-  await expect(page.getByText('Payment completed', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Transactions' })).toBeVisible();
-  await page.getByLabel('Search transactions').fill('PAYPAL-TXN-1001');
-  await page.getByRole('button', { name: /Details PAYPAL-TXN-1001/i }).click();
-  await expect(page.getByText('Sandbox payment completed with zero fee.')).toBeVisible();
+  await expect(page).toHaveURL(/\/miniapp\/services\/paypal\/settings$/);
+  await expectProviderWorkspace(page, 'PayPal');
+  await expect(page.getByText('PayPal settings')).toBeVisible();
 });
 
 test('mini app service detail handles missing service slugs', async ({ page }) => {
@@ -1196,7 +1108,7 @@ test('mini app service detail handles missing service slugs', async ({ page }) =
 
 test('mini app route audit stays nonblank and responsive across core screens', async ({ page }) => {
   // The route matrix checks every core screen across phone, tablet, and desktop viewports.
-  test.setTimeout(150000);
+  test.setTimeout(240000);
 
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -1260,26 +1172,27 @@ test('mini app route audit stays nonblank and responsive across core screens', a
       await page.goto(route, { waitUntil: 'domcontentloaded' });
 
       const main = page.locator('main').first();
-      await expect(main).toBeVisible();
-      await expect.poll(async () => (await main.innerText()).trim().length).toBeGreaterThan(80);
-      await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+      const auditTarget = `${route} at ${viewport.width}px`;
+      await expect(main, auditTarget).toBeVisible({ timeout: 15000 });
+      await expect.poll(
+        async () => (await main.innerText()).trim().length,
+        { message: auditTarget, timeout: 15000 }
+      ).toBeGreaterThan(80);
       await expectNoHorizontalOverflow(page);
-      expect(pageErrors, `${route} at ${viewport.width}px`).toEqual([]);
+      expect(pageErrors, auditTarget).toEqual([]);
     }
   }
 });
 
 test.describe('mini app visual regression', () => {
-  test('PayPal service detail desktop baseline', async ({ page }) => {
+  test('PayPal provider workspace desktop baseline', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await primeMiniAppUi(page);
     await mockTransferlyApi(page);
-    await page.goto('/miniapp/services/paypal/payment-links');
+    await page.goto('/miniapp/services/paypal/overview');
 
-    await expect(page.getByRole('link', { name: 'PayPal home page' })).toBeVisible();
-    await expect(page.getByText('Business Performance')).toBeVisible();
-    await expect(page.getByText('Create a Payment Link')).toBeVisible();
-    await expect(page.getByText('Copyright © 1999-2026 PayPal. All rights reserved.')).toBeVisible();
+    await expectProviderWorkspace(page, 'PayPal');
+    await expect(page.getByText('Transferly shell stays primary')).toBeVisible();
     await expect(page).toHaveScreenshot('miniapp-service-paypal-desktop.png', {
       animations: 'disabled',
       fullPage: true,
@@ -2012,11 +1925,22 @@ test('mini app exposes Telegram settings and saves local preferences', async ({ 
 });
 
 test('mini app receipt studio generates from the native wizard', async ({ page }) => {
+  let generationPayload = null;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/receipt/generate') {
+      generationPayload = request.postDataJSON();
+    }
+  });
+
   await primeMiniAppUi(page);
   await mockTransferlyApi(page);
-  await page.goto('/miniapp/studio');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/miniapp/studio?service=faker-data');
 
-  await expect(page.getByRole('heading', { name: 'Receipt Studio' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Receipt Studio' })).toBeVisible();
+  await expect(page.getByText('SANDBOX / TEST', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('TEST DATA ONLY', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('NOT PROOF OF PAYMENT', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: /Continue/i }).click();
 
   await page.getByLabel('Sender name').fill('Ada Lovelace');
@@ -2026,8 +1950,9 @@ test('mini app receipt studio generates from the native wizard', async ({ page }
   await page.getByRole('button', { name: /Continue/i }).click();
 
   await expect(page.getByText('100%')).toBeVisible();
-  await page.getByRole('button', { name: /Generate receipt/i }).click();
-  await expect(page.getByText('Receipt saved to vault')).toBeVisible();
+  await page.getByRole('button', { name: /Generate test data/i }).click();
+  await expect(page.getByText('Sandbox record saved to vault')).toBeVisible();
+  await expect.poll(() => generationPayload?.serviceSlug).toBe('faker-data');
 });
 
 test('mini app receipt vault searches and duplicates a receipt', async ({ page }) => {

@@ -10,6 +10,7 @@ const {
   verifyServiceRequestSignature,
   verifyServiceRequestSignatureAsync
 } = require('../utils/serviceRequestAuth');
+const { hashCanonicalJson } = require('../utils/canonicalJson');
 
 const hmacKey = 'test-bot-api-hmac-secret';
 const now = 1_750_000_000_000;
@@ -68,6 +69,25 @@ describe('bot-to-API service request authentication', () => {
     assert.equal(normalizeBody({ b: 2, a: 1 }, 'POST'), '{"a":1,"b":2}');
     assert.equal(normalizeBody('{"b":2,"a":1}', 'POST'), '{"a":1,"b":2}');
     assert.equal(normalizeBody({ ignored: true }, 'GET'), '');
+  });
+
+  test('hashes equivalent canonical JSON identically and changed requests differently', () => {
+    const first = hashCanonicalJson({
+      serviceSlug: 'opay',
+      input: { reference: 'ORDER-001', details: { amount: 25, currency: 'USD' } }
+    });
+    const reordered = hashCanonicalJson({
+      input: { details: { currency: 'USD', amount: 25 }, reference: 'ORDER-001' },
+      serviceSlug: 'opay'
+    });
+    const changed = hashCanonicalJson({
+      serviceSlug: 'opay',
+      input: { reference: 'ORDER-002', details: { amount: 25, currency: 'USD' } }
+    });
+
+    assert.match(first, /^[a-f0-9]{64}$/);
+    assert.equal(reordered, first);
+    assert.notEqual(changed, first);
   });
 
   test('accepts a fresh signed GET request', () => {

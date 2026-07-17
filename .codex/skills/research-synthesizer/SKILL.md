@@ -7,6 +7,20 @@ description: "Use when gathering technical, product, provider, regulatory, or im
 
 Use this skill for evidence-backed research that separates facts from assumptions.
 
+## Inputs
+
+- Research question, decision, or implementation uncertainty.
+- Relevant local docs, code, and references.
+- Source constraints, such as official docs only or no external browsing.
+
+## Safe Defaults
+
+- Prefer current primary sources and local project evidence.
+- Browse when the information is likely to have changed or the user asks for current verification.
+- Cite links for external claims and distinguish facts from assumptions.
+- Do not use private, credentialed, or personal sources unless explicitly requested and safe.
+- If source dates, versions, or authority are unclear, downgrade confidence and recommend verification.
+
 ## Source Priority
 
 1. Official documentation, standards, specifications, source repositories, changelogs, and vendor status pages.
@@ -21,6 +35,7 @@ Use this skill for evidence-backed research that separates facts from assumption
 4. Separate verified facts, reasonable assumptions, and unresolved gaps.
 5. Convert findings into concrete engineering recommendations.
 6. Call out uncertainty instead of overstating conclusions.
+7. If sources conflict, are stale, or fail to load, report the uncertainty and avoid presenting the recommendation as fully verified.
 
 ## Output
 
@@ -28,3 +43,4 @@ Use this skill for evidence-backed research that separates facts from assumption
 - Findings grouped by source reliability.
 - Conflicts or gaps.
 - Engineering recommendation and next verification step.
+- Failed, blocked, or skipped research steps.

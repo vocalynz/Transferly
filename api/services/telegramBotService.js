@@ -3,6 +3,7 @@ const { profileRepository } = require('../repositories/profileRepository');
 const { telegramRepository } = require('../repositories/telegramRepository');
 const { userRepository } = require('../repositories/userRepository');
 const { AppError } = require('../utils/errors');
+const { pointLedgerService } = require('./pointLedgerService');
 const { referralService } = require('./referralService');
 const { slipcraftReceiptService } = require('./slipcraftReceiptService');
 const { slipcraftUserService } = require('./slipcraftUserService');
@@ -90,13 +91,29 @@ async function handleGenerateReceipt(account, parsedCommand) {
   const type = parsedCommand.args[0] || 'bank';
   const rawDetails = parsedCommand.args.slice(1).join(' ');
   const details = parseReceiptDetails(rawDetails);
-  const result = await slipcraftReceiptService.generateReceipt({
-    userId: account.userId,
-    type,
-    title: `Telegram ${String(type).toUpperCase()} Receipt`,
-    summary: 'Generated from Telegram bot.',
-    details
-  });
+  let result;
+  try {
+    result = await slipcraftReceiptService.generateReceipt({
+      userId: account.userId,
+      serviceSlug: details.service,
+      type,
+      title: `Telegram ${String(type).toUpperCase()} Test Record`,
+      summary: 'Generated from Telegram bot sandbox tooling.',
+      details
+    });
+  } catch (error) {
+    if (error?.code === 'LEGACY_RECEIPT_GENERATION_DISABLED') {
+      return {
+        ok: false,
+        message: error.message,
+        data: {
+          code: error.code,
+          next_step: 'Use the verified transaction-record order flow or the faker-data sandbox service.'
+        }
+      };
+    }
+    throw error;
+  }
 
   return {
     ok: true,
@@ -146,7 +163,10 @@ async function handleReferral(account) {
 
 async function handleProfile(account) {
   const user = await resolveLinkedUser(account);
-  const profile = await profileRepository.findByUserId(user.id);
+  const [profile, points] = await Promise.all([
+    profileRepository.findByUserId(user.id),
+    pointLedgerService.getBalance(user.id)
+  ]);
 
   return {
     ok: true,
@@ -155,7 +175,7 @@ async function handleProfile(account) {
       user_id: user.id,
       email: user.email,
       name: profile.name,
-      points: profile.points,
+      points,
       referral_code: profile.referralCode,
       telegram_username: profile.telegramUsername
     }

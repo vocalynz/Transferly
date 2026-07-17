@@ -7,6 +7,20 @@ description: "Use when reviewing code for maintainability, complexity, duplicati
 
 Use this skill to produce concrete maintainability recommendations while preserving current behavior unless refactoring is approved.
 
+## Inputs
+
+- Files, modules, diff, or package to review.
+- User goal, known risks, and behavior that must remain unchanged.
+- Relevant tests, scripts, and local analogs.
+
+## Safe Defaults
+
+- Findings first, ordered by impact and grounded in file references.
+- Prefer small refactors that preserve public behavior.
+- Do not treat style preferences as bugs unless they affect clarity, safety, or maintainability.
+- Do not recommend security or payment-correctness conclusions without the relevant specialized review.
+- If evidence is incomplete, label the recommendation as a risk or follow-up instead of a confirmed issue.
+
 ## Review Checklist
 
 - Large files, large functions, and deeply nested control flow.
@@ -26,6 +40,7 @@ Use this skill to produce concrete maintainability recommendations while preserv
 3. Rank findings by maintainability impact and implementation risk.
 4. Recommend small, reviewable refactors with verification.
 5. Do not change behavior unless the user asks for implementation.
+6. If a refactor cannot be verified with existing tests, call out the test gap before recommending it.
 
 ## Output
 

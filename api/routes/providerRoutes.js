@@ -31,44 +31,44 @@ const {
   previewProviderPayoutController
 } = require('../controllers/providerController');
 const { asyncHandler } = require('../middleware/asyncHandler');
-const { requireUserAuthIfConfigured } = require('../middleware/authenticateRequest');
+const { requireAuthenticatedUser } = require('../middleware/authenticateRequest');
 const { requireIdempotencyKey } = require('../middleware/requireIdempotencyKey');
 
 const router = express.Router();
 
-router.get('/', requireUserAuthIfConfigured, asyncHandler(listProvidersController));
-router.get('/readiness', requireUserAuthIfConfigured, asyncHandler(listProviderReadinessController));
-router.get('/:provider', requireUserAuthIfConfigured, asyncHandler(getProviderController));
-router.get('/:provider/readiness', requireUserAuthIfConfigured, asyncHandler(getProviderReadinessController));
-router.get('/:provider/health', requireUserAuthIfConfigured, asyncHandler(getProviderHealthController));
-router.get('/:provider/status', requireUserAuthIfConfigured, asyncHandler(getProviderStatusController));
-router.get('/:provider/dashboard', requireUserAuthIfConfigured, asyncHandler(getProviderDashboardController));
-router.get('/:provider/actions/:operation/preflight', requireUserAuthIfConfigured, asyncHandler(preflightProviderActionController));
-router.get('/:provider/lanes', requireUserAuthIfConfigured, asyncHandler(listProviderLanesController));
-router.get('/:provider/lanes/:laneId', requireUserAuthIfConfigured, asyncHandler(getProviderLaneController));
-router.get('/:provider/invoices', requireUserAuthIfConfigured, asyncHandler(listProviderInvoicesController));
-router.post('/:provider/invoices/preview', requireUserAuthIfConfigured, asyncHandler(previewProviderInvoiceController));
-router.post('/:provider/invoices', requireUserAuthIfConfigured, asyncHandler(createProviderInvoiceController));
-router.get('/:provider/payouts', requireUserAuthIfConfigured, asyncHandler(listProviderPayoutsController));
-router.post('/:provider/payouts/preview', requireUserAuthIfConfigured, asyncHandler(previewProviderPayoutController));
+router.use(requireAuthenticatedUser);
+router.get('/', asyncHandler(listProvidersController));
+router.get('/readiness', asyncHandler(listProviderReadinessController));
+router.get('/:provider', asyncHandler(getProviderController));
+router.get('/:provider/readiness', asyncHandler(getProviderReadinessController));
+router.get('/:provider/health', asyncHandler(getProviderHealthController));
+router.get('/:provider/status', asyncHandler(getProviderStatusController));
+router.get('/:provider/dashboard', asyncHandler(getProviderDashboardController));
+router.get('/:provider/actions/:operation/preflight', asyncHandler(preflightProviderActionController));
+router.get('/:provider/lanes', asyncHandler(listProviderLanesController));
+router.get('/:provider/lanes/:laneId', asyncHandler(getProviderLaneController));
+router.get('/:provider/invoices', asyncHandler(listProviderInvoicesController));
+router.post('/:provider/invoices/preview', asyncHandler(previewProviderInvoiceController));
+router.post('/:provider/invoices', asyncHandler(createProviderInvoiceController));
+router.get('/:provider/payouts', asyncHandler(listProviderPayoutsController));
+router.post('/:provider/payouts/preview', asyncHandler(previewProviderPayoutController));
 router.post(
   '/:provider/payouts',
-  requireUserAuthIfConfigured,
   requireIdempotencyKey,
   asyncHandler(createProviderPayoutController)
 );
-router.get('/:provider/payments', requireUserAuthIfConfigured, asyncHandler(getProviderPaymentsController));
-router.get('/:provider/orders', requireUserAuthIfConfigured, asyncHandler(getProviderOrdersController));
-router.get('/:provider/transactions', requireUserAuthIfConfigured, asyncHandler(getProviderTransactionsController));
-router.get('/:provider/webhooks', requireUserAuthIfConfigured, asyncHandler(getProviderWebhooksController));
-router.get('/:provider/disputes', requireUserAuthIfConfigured, asyncHandler(getProviderDisputesController));
-router.get('/:provider/subscriptions', requireUserAuthIfConfigured, asyncHandler(getProviderSubscriptionsController));
-router.get('/:provider/tokens', requireUserAuthIfConfigured, asyncHandler(getProviderTokensController));
-router.get('/:provider/currency-exchange', requireUserAuthIfConfigured, asyncHandler(getProviderCurrencyExchangeController));
-router.get('/:provider/developer', requireUserAuthIfConfigured, asyncHandler(getProviderDeveloperController));
-router.get('/:provider/settings', requireUserAuthIfConfigured, asyncHandler(getProviderSettingsController));
-router.get('/:provider/balance', requireUserAuthIfConfigured, asyncHandler(getProviderBalanceController));
-router.get('/:provider/activity', requireUserAuthIfConfigured, asyncHandler(getProviderActivityController));
+router.get('/:provider/payments', asyncHandler(getProviderPaymentsController));
+router.get('/:provider/orders', asyncHandler(getProviderOrdersController));
+router.get('/:provider/transactions', asyncHandler(getProviderTransactionsController));
+router.get('/:provider/webhooks', asyncHandler(getProviderWebhooksController));
+router.get('/:provider/disputes', asyncHandler(getProviderDisputesController));
+router.get('/:provider/subscriptions', asyncHandler(getProviderSubscriptionsController));
+router.get('/:provider/tokens', asyncHandler(getProviderTokensController));
+router.get('/:provider/currency-exchange', asyncHandler(getProviderCurrencyExchangeController));
+router.get('/:provider/developer', asyncHandler(getProviderDeveloperController));
+router.get('/:provider/settings', asyncHandler(getProviderSettingsController));
+router.get('/:provider/balance', asyncHandler(getProviderBalanceController));
+router.get('/:provider/activity', asyncHandler(getProviderActivityController));
 
 module.exports = {
   providerRoutes: router

@@ -84,6 +84,7 @@ addCheck('miniapp env example exists', fileExists('miniapp/.env.example'));
   'PAYPAL_WEBHOOK_ID',
   'TELEGRAM_BOT_TOKEN',
   'TELEGRAM_MINI_APP_URL',
+  'GENERATED_ASSET_DOWNLOAD_TTL_SECONDS',
   'CORS_ALLOWED_ORIGINS'
 ].forEach((key) => {
   addCheck(`api env example documents ${key}`, envExampleHas('api/.env.example', key));

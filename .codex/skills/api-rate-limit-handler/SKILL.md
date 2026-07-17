@@ -7,6 +7,20 @@ description: "Use when designing, reviewing, or fixing API retry, throttling, HT
 
 Use this skill to make API integrations reliable without violating provider rules.
 
+## Inputs
+
+- Provider, endpoint, operation type, and current retry or queue behavior.
+- Documented provider limits, status codes, timeout behavior, and idempotency support.
+- Existing logs, tests, errors, and user-facing failure requirements.
+
+## Safe Defaults
+
+- Respect documented provider limits and `Retry-After` before adding custom throttles.
+- Retry only classified transient failures and only within a bounded time budget.
+- Require idempotency for retried writes.
+- Do not log secrets, raw authorization headers, provider tokens, or private payloads.
+- If provider guidance is missing, choose conservative limits and document the uncertainty.
+
 ## Required Behavior
 
 - Classify failures before retrying.
@@ -27,6 +41,7 @@ Use this skill to make API integrations reliable without violating provider rule
 4. Implement backoff, jitter, max attempts, and timeout budgets.
 5. Add tests for 429, Retry-After, timeout, exhausted retries, and idempotency.
 6. Document operational tuning such as queue concurrency and cache TTLs.
+7. If retry behavior cannot be verified safely, leave the operation terminal and report the blocker instead of adding speculative retries.
 
 ## Output
 

@@ -14,8 +14,9 @@ const envSchema = z.object({
   REDIS_URL: z.string().min(1),
   INLINE_QUEUE_MODE: z.coerce.boolean().default(false),
   JWT_SECRET: z.string().min(16).default('transferly-development-secret'),
-  JWT_EXPIRES_IN_SECONDS: z.coerce.number().int().positive().default(604800),
+  JWT_EXPIRES_IN_SECONDS: z.coerce.number().int().positive().default(3600),
   JWT_CLOCK_SKEW_SECONDS: z.coerce.number().int().min(0).max(300).default(30),
+  AUTH_SESSION_TTL_SECONDS: z.coerce.number().int().min(300).max(2592000).default(604800),
   AUTH_COOKIE_NAME: z.string().min(1).default('transferly_token'),
   PAYPAL_CLIENT_ID: z.string().min(1),
   PAYPAL_CLIENT_SECRET: z.string().min(1),
@@ -59,6 +60,13 @@ const envSchema = z.object({
   CORS_ALLOWED_ORIGINS: z.string().default(''),
   JOB_WAIT_MS: z.coerce.number().int().positive().optional(),
   WEBHOOK_QUEUE_WAIT_MS: z.coerce.number().int().positive().optional(),
+  GENERATED_ASSET_CLEANUP_INTERVAL_MS: z.coerce.number().int().min(60000).max(2592000000).default(21600000),
+  GENERATED_ASSET_CLEANUP_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(100),
+  GENERATED_ASSET_DOWNLOAD_TTL_SECONDS: z.coerce.number().int().min(30).max(900).default(300),
+  ORDER_PROCESSING_LOCK_TTL_MS: z.coerce.number().int().min(5000).max(86400000).default(900000),
+  POINT_RESERVATION_TTL_MS: z.coerce.number().int().min(60000).max(2592000000).default(86400000),
+  POINT_RESERVATION_EXPIRY_INTERVAL_MS: z.coerce.number().int().min(60000).max(86400000).default(300000),
+  POINT_RESERVATION_EXPIRY_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(100),
   ADMIN_API_TOKEN: z.string().default(''),
   BOT_API_HMAC_SECRET: z.string().default(''),
   API_HMAC_SECRET: z.string().default(''),
@@ -80,7 +88,8 @@ const envSchema = z.object({
   SEED_PAID_OUT_BALANCE: z.coerce.number().int().min(0).optional(),
   SEED_ADMIN_ACTOR_ID: z.string().min(1).optional(),
   TRANSFERLY_OWNER_TELEGRAM_USER_IDS: z.string().default(''),
-  TRANSFERLY_ADMIN_TELEGRAM_USER_IDS: z.string().default('')
+  TRANSFERLY_ADMIN_TELEGRAM_USER_IDS: z.string().default(''),
+  SERVICE_FEATURE_FLAGS: z.string().default('')
 });
 
 const parsed = envSchema.parse(process.env);
@@ -175,12 +184,12 @@ module.exports = {
   BOT_API_HMAC_ENABLED: Boolean(botApiHmacSecret),
   BOT_API_HMAC_REQUIRED: parsed.BOT_API_HMAC_REQUIRED,
   BOT_API_HMAC_REPLAY_STORE: parsed.BOT_API_HMAC_REPLAY_STORE || (parsed.NODE_ENV === 'production' ? 'redis' : 'memory'),
-  USER_AUTH_ENABLED: Boolean(parsed.JWT_SECRET) || Object.keys(userApiTokens).length > 0,
   JWT_AUTH_ENABLED: Boolean(parsed.JWT_SECRET),
   DEFAULT_ADMIN_ACTOR_ID: defaultAdminActorId,
   USER_API_TOKEN_MAP: userApiTokens,
   OWNER_TELEGRAM_USER_IDS: parseTelegramUserIds(parsed.TRANSFERLY_OWNER_TELEGRAM_USER_IDS),
   ADMIN_TELEGRAM_USER_IDS: parseTelegramUserIds(parsed.TRANSFERLY_ADMIN_TELEGRAM_USER_IDS),
+  ENABLED_SERVICE_FEATURE_FLAGS: new Set(splitCsv(parsed.SERVICE_FEATURE_FLAGS)),
   HIGH_RISK_COUNTRIES: splitCsv(parsed.HIGH_RISK_COUNTRIES, (entry) => entry.toUpperCase()),
   HIGH_RISK_CURRENCIES: splitCsv(parsed.HIGH_RISK_CURRENCIES, (entry) => entry.toUpperCase()),
   SUSPICIOUS_INVOICE_KEYWORDS: splitCsv(parsed.SUSPICIOUS_INVOICE_KEYWORDS, (entry) => entry.toLowerCase())

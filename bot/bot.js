@@ -319,8 +319,11 @@ function formatMoney(value, currency) {
 }
 
 function statusLabel(status) {
-  if (status === "available") return "Available";
-  if (status === "comingSoon") return "Coming soon";
+  if (status === "active") return "Active";
+  if (status === "sandbox") return "Sandbox";
+  if (status === "preview") return "Preview";
+  if (status === "maintenance") return "Maintenance";
+  if (status === "disabled") return "Disabled";
   return status || "Unknown";
 }
 
@@ -1846,6 +1849,20 @@ async function sendComposerPreview(ctx) {
 }
 
 async function startServiceComposer(ctx, service, baseDetails = {}) {
+  if (!canGenerateService(service)) {
+    delete ctx.session.meta.serviceComposer;
+    await replyHtml(
+      ctx,
+      [
+        `<b>${escapeHtml(service?.title || "Service")}</b>`,
+        "",
+        escapeHtml(serviceSummary(service)),
+      ].join("\n"),
+      service ? buildServiceDetailKeyboard(ctx, service) : buildBackKeyboard(ctx),
+    );
+    return false;
+  }
+
   ctx.session.meta.serviceComposer = {
     slug: service.slug,
     baseDetails,
@@ -1855,6 +1872,7 @@ async function startServiceComposer(ctx, service, baseDetails = {}) {
     createdAt: Date.now(),
   };
   await sendComposerPrompt(ctx);
+  return true;
 }
 
 function ensurePayPalCache(ctx) {
@@ -3485,17 +3503,17 @@ async function handleServiceGroup(ctx, groupId) {
     return;
   }
 
-  const available = group.slugs
+  const enabled = group.slugs
     .map((slug) => getService(slug))
     .filter(Boolean)
-    .filter((service) => service.status === "available").length;
+    .filter((service) => service.status === "active" || service.status === "sandbox").length;
   const lines = [
     `<b>${escapeHtml(group.title)}</b>`,
     "",
     escapeHtml(group.description),
     "",
     line("Services", String(group.slugs.length)),
-    line("Available", String(available)),
+    line("Enabled", String(enabled)),
   ];
   await replyHtml(ctx, lines.join("\n"), buildServiceGroupKeyboard(ctx, group));
 }
@@ -3519,7 +3537,7 @@ async function handleServiceDetail(ctx, slug) {
     line("Category", service.category),
     line("Status", statusLabel(service.status)),
     line("Badge", service.badge),
-    line("Generator", service.receiptType || "Web workspace"),
+    line("Execution", canGenerateService(service) ? "Labelled sandbox generator" : "Workspace only"),
   ];
   if (commandCenter) {
     lines.push(

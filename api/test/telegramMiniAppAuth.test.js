@@ -2,6 +2,12 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { describe, test } = require('node:test');
 
+process.env.NODE_ENV = 'test';
+process.env.REDIS_URL = 'redis://127.0.0.1:6379';
+process.env.PAYPAL_CLIENT_ID = 'telegram-auth-client';
+process.env.PAYPAL_CLIENT_SECRET = 'telegram-auth-secret';
+process.env.PAYPAL_WEBHOOK_ID = 'telegram-auth-webhook';
+
 const { validateTelegramMiniAppInitData } = require('../utils/telegramMiniAppAuth');
 
 const botToken = '1234567890:test-mini-app-token';

@@ -331,9 +331,12 @@ function readProviderKey(provider) {
 }
 
 function buildReceiptPayload(receiptData) {
+  const serviceSlug = receiptData.serviceSlug || receiptData.service || '';
+
   if (receiptData.type === 'bank') {
     return {
       type: 'bank',
+      serviceSlug,
       title: `Bank Transfer Slip - ${receiptData.senderName || 'Transferly'}`,
       summary: receiptData.narration || 'Bank transfer receipt',
       details: {
@@ -356,6 +359,7 @@ function buildReceiptPayload(receiptData) {
 
   return {
     type: 'email',
+    serviceSlug,
     title: receiptData.subject || 'Email Receipt',
     summary: receiptData.body || 'Email receipt',
     emailTo: receiptData.toEmail || '',

@@ -17,6 +17,7 @@
     "api:dev": "npm run dev --prefix api",
     "api:worker": "npm run dev:worker --prefix api",
     "api:migrate": "npm run db:migrate --prefix api",
+    "api:migrate:status": "npm run db:migrate:status --prefix api",
     "api:seed": "npm run db:seed --prefix api",
     "bot:dev": "npm run dev --prefix bot",
     "bot:setup": "npm run setup --prefix bot",

@@ -126,15 +126,41 @@ async function updateByUserId(userId, updates, client = db) {
   );
 }
 
-async function incrementPoints(userId, amount, client = db) {
-  const existing = await findByUserId(userId, client);
-  if (!existing) {
+async function applyPointDelta(userId, amount, client = db) {
+  const now = new Date().toISOString();
+  const result = await client.run(
+    `
+      UPDATE profiles
+      SET points = points + ?, updated_at = ?
+      WHERE user_id = ? AND points + ? >= 0
+    `,
+    [amount, now, userId, amount]
+  );
+
+  if (result.changes !== 1) {
     return null;
   }
 
-  return updateByUserId(userId, {
-    points: existing.points + amount
-  }, client);
+  return findByUserId(userId, client);
+}
+
+async function setPointProjection(userId, points, client = db) {
+  const normalizedPoints = Number(points);
+  if (!Number.isSafeInteger(normalizedPoints) || normalizedPoints < 0) {
+    return null;
+  }
+
+  const now = new Date().toISOString();
+  const result = await client.run(
+    'UPDATE profiles SET points = ?, updated_at = ? WHERE user_id = ?',
+    [normalizedPoints, now, userId]
+  );
+
+  if (result.changes !== 1) {
+    return null;
+  }
+
+  return findByUserId(userId, client);
 }
 
 async function incrementReferralCount(userId, amount = 1, client = db) {
@@ -154,7 +180,6 @@ async function listReferredUsers(referrerUserId, client = db) {
       SELECT
         p.user_id,
         p.name,
-        p.points,
         p.created_at,
         u.email
       FROM profiles p
@@ -169,7 +194,6 @@ async function listReferredUsers(referrerUserId, client = db) {
     id: row.user_id,
     name: row.name,
     email: row.email,
-    points: row.points,
     createdAt: row.created_at,
     created_at: row.created_at
   }));
@@ -177,12 +201,13 @@ async function listReferredUsers(referrerUserId, client = db) {
 
 module.exports = {
   profileRepository: {
+    applyPointDelta,
     findByUserId,
     findByReferralCode,
     upsert,
     updateByUserId,
-    incrementPoints,
     incrementReferralCount,
-    listReferredUsers
+    listReferredUsers,
+    setPointProjection
   }
 };

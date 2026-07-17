@@ -65,6 +65,11 @@ import {
   getServicePreview
 } from '../lib/servicesCatalog';
 import {
+  getServiceStatusLabel,
+  isServiceAvailable,
+  isServiceLaunchable
+} from '../lib/serviceCatalogueContract';
+import {
   getProviderWorkspaceRoute,
   isProviderLaneSupported,
   isProviderManifestSlug
@@ -176,8 +181,6 @@ const sectionMeta = {
   }
 };
 
-const paypalLegacyServiceSubpages = new Set(['payment-links', 'mail', 'settings']);
-
 const startParamSections = {
   generate: 'studio',
   studio: 'studio',
@@ -256,32 +259,12 @@ const miniAppServiceHighlights = dashboardPreviewSlugs
 
 const miniAppServiceCategories = [
   { title: 'Provider Workspaces', slugs: ['paypal', 'stripe', 'wise', 'paystack', 'flutterwave', 'crypto'] },
-  { title: 'Premium Articles', slugs: ['articles'] },
-  { title: 'Data Generator', slugs: ['faker-data'] },
-  { title: 'Bank Slips', slugs: ['opay', 'kuda', 'palmpay'] },
-  { title: 'Flash Emails', slugs: ['binance', 'bybit', 'coinbase', 'paypal', 'crypto-com', 'wise', 'cash-app', 'zelle', 'venmo', 'trust-wallet', 'gcash'] },
-  { title: 'Crypto Receipts', slugs: ['crypto-receipts'] },
-  { title: 'Support Pages', slugs: ['support-sites'] },
-  { title: 'Security Center', slugs: ['pass-clone'] },
-  { title: 'Wallet Tracker', slugs: ['wallet-tracker'] },
-  { title: 'QR Code Generator', slugs: ['qr-code'] },
-  { title: 'Link Shortener', slugs: ['link-shortener'] },
-  { title: 'Scripts', slugs: ['investinnova'], action: 'View Purchases', featured: true }
+  { title: 'Transaction Records', slugs: ['transaction-record', 'crypto-receipts'] },
+  { title: 'Operations', slugs: ['ai-reply', 'articles'] },
+  { title: 'Sandbox Tools', slugs: ['faker-data'] }
 ];
 
-const miniAppMailServiceSlugs = new Set([
-  'binance',
-  'bybit',
-  'coinbase',
-  'paypal',
-  'crypto-com',
-  'wise',
-  'cash-app',
-  'zelle',
-  'venmo',
-  'trust-wallet',
-  'gcash'
-]);
+const miniAppMailServiceSlugs = new Set();
 
 const launchSteps = [
   {
@@ -303,18 +286,18 @@ const launchSteps = [
 
 const marketplaceLanes = [
   {
-    title: 'Verified Wallets',
-    body: 'Opay, Kuda, and Palmpay wallet-record flows with guided detail capture and point-aware generation.',
-    to: '/miniapp/studio',
-    icon: WalletCards,
+    title: 'Verified Transaction Records',
+    body: 'Review auditable records backed by persisted Transferly activity instead of arbitrary payment claims.',
+    to: '/miniapp/services/transaction-record',
+    icon: FileText,
     badge: 'Records'
   },
   {
-    title: 'Verified Notifications',
-    body: 'Provider-styled notification receipts for PayPal, Binance, Bybit, Coinbase, Cash App, Zelle, Venmo, Trust Wallet, and GCash.',
-    to: '/miniapp/studio',
-    icon: Bell,
-    badge: 'Receipts'
+    title: 'Sandbox Test Data',
+    body: 'Generate permanently marked test data for demos, QA, support rehearsals, and operator training.',
+    to: '/miniapp/studio?service=faker-data',
+    icon: CheckCircle2,
+    badge: 'Sandbox'
   },
   {
     title: 'Receipt Vault',
@@ -345,32 +328,32 @@ const marketplaceLanes = [
     badge: 'Ops'
   },
   {
-    title: 'Payment QR',
-    body: 'Prepare mobile-first payment QR and studio launch flows for fast customer collection workflows.',
-    to: '/miniapp/studio',
+    title: 'Order History',
+    body: 'Review point reservations, processing state, release history, and failed order attempts.',
+    to: '/miniapp/orders',
     icon: CreditCard,
-    badge: 'Collect'
+    badge: 'Orders'
   },
   {
-    title: 'Payment Links',
-    body: 'Track payment-link activity and shorten customer-facing flows from the unified activity timeline.',
+    title: 'Activity Timeline',
+    body: 'Track provider and order activity from the unified operational timeline.',
     to: '/miniapp/activity',
-    icon: Copy,
-    badge: 'Links'
+    icon: Activity,
+    badge: 'Events'
   },
   {
-    title: 'Template Marketplace',
-    body: 'Surface premium workflow templates and reusable operator playbooks for repeatable service delivery.',
-    to: '/miniapp/services',
+    title: 'Knowledge Library',
+    body: 'Open operational playbooks for provider setup, support handling, and release procedures.',
+    to: '/miniapp/services/articles',
     icon: Star,
-    badge: 'Premium'
+    badge: 'Guides'
   },
   {
-    title: 'Sandbox Test Data',
-    body: 'Generate clearly marked sandbox data for demos, QA, support rehearsals, and safe operator training.',
+    title: 'Provider Workspaces',
+    body: 'Open supported provider lanes for invoices, payouts, balance review, and operational status.',
     to: '/miniapp/services',
-    icon: CheckCircle2,
-    badge: 'Sandbox'
+    icon: WalletCards,
+    badge: 'Providers'
   }
 ];
 
@@ -677,11 +660,11 @@ function MarketplaceBoard() {
 }
 
 function getMiniAppServiceTarget(service) {
-  if (!service || service.status === 'comingSoon') {
+  if (!service) {
     return '/miniapp/services';
   }
 
-  if (isProviderManifestSlug(service.slug)) {
+  if (isServiceAvailable(service) && isProviderManifestSlug(service.slug)) {
     return getProviderWorkspaceRoute(service.slug);
   }
 
@@ -689,8 +672,12 @@ function getMiniAppServiceTarget(service) {
 }
 
 function getMiniAppLaunchTarget(service) {
-  if (!service || service.status === 'comingSoon') {
+  if (!service) {
     return '/miniapp/services';
+  }
+
+  if (!isServiceLaunchable(service)) {
+    return `/miniapp/services/${service.slug}`;
   }
 
   if (isProviderManifestSlug(service.slug)) {
@@ -892,7 +879,7 @@ function HeroPanel({ profile, telegram, receipts, topUpOrders }) {
 }
 
 function FeaturedStrip() {
-  const featured = ['ai-reply', 'articles', 'support-sites', 'opay']
+  const featured = ['ai-reply', 'articles', 'transaction-record', 'faker-data']
     .map((slug) => getServiceBySlug(slug))
     .filter(Boolean);
   const primary = featured[0];
@@ -945,25 +932,16 @@ function FeaturedStrip() {
 
 function AllServicesGrid() {
   const slugs = [
+    'transaction-record',
     'crypto-receipts',
     'paypal',
-    'kuda',
-    'cash-app',
-    'zelle',
-    'venmo',
-    'trust-wallet',
     'wise',
     'faker-data',
-    'wallet-tracker',
-    'binance',
-    'coinbase',
     'stripe',
     'paystack',
     'flutterwave',
     'crypto',
-    'opay',
-    'qr-code',
-    'link-shortener',
+    'ai-reply',
     'articles'
   ];
   const services = slugs.map((slug) => getServiceBySlug(slug)).filter(Boolean);
@@ -993,17 +971,17 @@ function AllServicesGrid() {
 }
 
 function ServiceCatalogTile({ service }) {
-  const soon = service.status === 'comingSoon';
+  const unavailable = !isServiceAvailable(service);
 
   return (
     <Link
       to={getMiniAppServiceTarget(service)}
       className="relative flex min-h-[112px] flex-col items-center justify-center rounded-[8px] border border-[var(--miniapp-border-color)] bg-[var(--tg-secondary-bg-color)] p-3 text-center text-[var(--tg-text-color)] transition hover:bg-[var(--tg-section-bg-color)] active:scale-[0.98]"
-      aria-disabled={soon}
+      aria-disabled={unavailable}
     >
       {service.badge ? (
         <span className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] ${
-          soon
+          unavailable
             ? 'bg-white/10 text-[var(--tg-hint-color)]'
             : 'bg-[color-mix(in_srgb,var(--tg-button-color)_18%,transparent)] text-[var(--tg-button-color)]'
         }`}>
@@ -3220,7 +3198,8 @@ function MiniAppServiceDetail({ slug, profile, config }) {
   const points = Number(profile?.points || 0);
   const needsTopUp = estimatedCost !== null && points < estimatedCost;
   const launchTarget = getMiniAppLaunchTarget(service);
-  const isLive = service.status === 'available';
+  const isLaunchable = isServiceLaunchable(service);
+  const statusLabel = getServiceStatusLabel(service);
   const launchLabel = service.launchLabel || 'Open Service';
 
   return (
@@ -3247,7 +3226,7 @@ function MiniAppServiceDetail({ slug, profile, config }) {
         <h2 className="mt-3 text-3xl font-black tracking-[-0.05em] sm:text-4xl">{service.title}</h2>
         <p className="mt-3 max-w-2xl text-sm font-semibold leading-6 text-white/76">{service.description}</p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          {isLive ? (
+          {isLaunchable ? (
             <Link
               to={launchTarget}
               className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-black text-[#17120e] transition active:scale-95"
@@ -3261,7 +3240,7 @@ function MiniAppServiceDetail({ slug, profile, config }) {
               disabled
               className="inline-flex items-center justify-center gap-2 rounded-full bg-white/15 px-5 py-3 text-sm font-black text-white/60"
             >
-              Coming Soon
+              {statusLabel}
             </button>
           )}
           {needsTopUp ? (
@@ -3280,7 +3259,7 @@ function MiniAppServiceDetail({ slug, profile, config }) {
         <section className="rounded-[26px] bg-[var(--tg-section-bg-color)] p-4 shadow-sm">
           <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[var(--tg-hint-color)]">Status</p>
           <p className="mt-3 text-xl font-black tracking-[-0.035em] text-[var(--tg-text-color)]">
-            {isLive ? 'Available' : 'Coming soon'}
+            {statusLabel}
           </p>
         </section>
         <section className="rounded-[26px] bg-[var(--tg-section-bg-color)] p-4 shadow-sm">
@@ -4120,8 +4099,7 @@ export default function MiniAppPage() {
     activeProviderLane &&
     isProviderManifestSlug(activeServiceSlug)
   );
-  const isLegacyPayPalSubpage = activeServiceSlug === 'paypal' && paypalLegacyServiceSubpages.has(activeProviderLane);
-  const isProviderWorkspaceRoute = isProviderLaneRoute && !isLegacyPayPalSubpage;
+  const isProviderWorkspaceRoute = isProviderLaneRoute;
   const activeService = activeServiceSlug ? getServiceBySlug(activeServiceSlug) : null;
   const isPayPalWalletService = activeSection === 'services' && activeServiceSlug === 'paypal' && !isProviderWorkspaceRoute;
   const meta = activeService

@@ -1,6 +1,7 @@
 const { db } = require('../db');
 const { profileRepository } = require('./profileRepository');
 const { walletRepository } = require('./walletRepository');
+const { USER_STATUS } = require('../utils/constants');
 const {
   getRolePermissions,
   isAdminRole,
@@ -24,6 +25,7 @@ function mapUser(row, wallet) {
     email: row.email,
     displayName: row.display_name,
     countryCode: row.country_code,
+    status: row.status || USER_STATUS.ACTIVE,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     created_at: row.created_at,
@@ -114,6 +116,7 @@ async function findAll(client = db) {
         u.email,
         u.display_name,
         u.country_code,
+        u.status,
         u.created_at,
         u.updated_at,
         p.name,

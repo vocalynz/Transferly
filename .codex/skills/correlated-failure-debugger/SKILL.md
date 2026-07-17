@@ -7,6 +7,20 @@ description: "Use when debugging multiple related failures across logs, stack tr
 
 Use this skill to find root causes rather than fixing symptoms one at a time.
 
+## Inputs
+
+- Failure logs, stack traces, test output, routes, jobs, recent changes, or deployment events.
+- Affected package, environment, and reproduction constraints.
+- Any already attempted fixes or commands.
+
+## Safe Defaults
+
+- Reproduce before patching when practical.
+- Keep the first fix focused on the proven root cause.
+- Preserve failing evidence in the report without exposing secrets or private payloads.
+- Do not disable checks, swallow exceptions, or broaden retries to hide the symptom.
+- If reproduction is blocked, state what evidence remains and what command or environment is missing.
+
 ## Workflow
 
 1. Group related symptoms by time, component, request path, job, test, or dependency.

@@ -60,7 +60,13 @@ const {
   resetNavigation,
 } = require("../bot");
 const { handlePublicCallback } = require("../callbacks/public");
-const { searchServices, getServiceLane } = require("../utils/serviceCatalog");
+const {
+  SERVICE_CATALOG,
+  searchServices,
+  canGenerateService,
+  getServiceCommandCenter,
+  getServiceLane,
+} = require("../utils/serviceCatalog");
 const { ROLES, STATUS, CAPABILITIES, hasCapability, getActionCapability, getCommandCapability } = require("../utils/capabilities");
 const { initialSessionState } = require("../utils/sessionState");
 
@@ -297,22 +303,38 @@ test("service catalog keyboard hands off to the Mini App", () => {
 });
 
 test("service command centers stay delegated to the Mini App", () => {
-  const service = searchServices("opay")[0];
-  const lane = getServiceLane(service, "wallet-record");
-  assert.equal(lane.label, "Wallet Record");
+  const service = searchServices("faker-data")[0];
+  const lane = getServiceLane(service, "sandbox-payload");
+  assert.equal(lane.label, "Sandbox Payload");
 
   const detailKeyboard = buildServiceDetailKeyboard(ctx(), service);
   const detailLabels = labels(detailKeyboard);
   assert.ok(detailLabels.includes("🚀 Open Transferly"));
   assert.ok(detailLabels.includes("Help"));
-  assert.equal(detailLabels.includes("✅ Wallet Record"), false);
-  assert.equal(callbackActions(detailKeyboard).includes("SERVICE_LANE:opay:wallet-record"), false);
+  assert.equal(detailLabels.includes("✅ Sandbox Payload"), false);
+  assert.equal(callbackActions(detailKeyboard).includes("SERVICE_LANE:faker-data:sandbox-payload"), false);
 
   const laneKeyboard = buildServiceLaneKeyboard(ctx(), service, lane);
   assert.ok(labels(laneKeyboard).includes("🚀 Open Transferly"));
   assert.equal(labels(laneKeyboard).includes("🚀 Start Lane"), false);
   assert.equal(labels(laneKeyboard).includes("✍️ Custom Details"), false);
-  assert.equal(callbackActions(laneKeyboard).includes("SERVICE_ACTION:opay:wallet-record"), false);
+  assert.equal(callbackActions(laneKeyboard).includes("SERVICE_ACTION:faker-data:sandbox-payload"), false);
+});
+
+test("service catalog permits only the explicitly labelled sandbox legacy generator", () => {
+  const generatable = SERVICE_CATALOG.filter(canGenerateService).map((service) => service.slug);
+  assert.deepEqual(generatable, ["faker-data"]);
+
+  const sandbox = searchServices("faker-data")[0];
+  assert.equal(sandbox.status, "sandbox");
+  assert.equal(sandbox.executionMode, "sandbox");
+
+  for (const slug of ["opay", "binance", "paypal", "crypto-receipts", "transaction-record"]) {
+    assert.equal(canGenerateService(searchServices(slug)[0]), false, `${slug} must not use legacy generation`);
+  }
+
+  assert.equal(getServiceCommandCenter(searchServices("opay")[0]), null);
+  assert.equal(getServiceCommandCenter(searchServices("pass-clone")[0]), null);
 });
 
 test("PayPal workspace stays a clean Mini App handoff", () => {
@@ -487,8 +509,8 @@ test("owner user-management keyboards include duration presets and confirmation 
 test("all generated inline callback actions have router coverage", async () => {
   const service = searchServices("paypal")[0];
   const stripeService = searchServices("stripe")[0];
-  const walletService = searchServices("opay")[0];
-  const walletLane = getServiceLane(walletService, "wallet-record");
+  const walletService = searchServices("faker-data")[0];
+  const walletLane = getServiceLane(walletService, "sandbox-payload");
   const invoiceList = buildPayPalListKeyboard(
     ctx(),
     "invoice",
